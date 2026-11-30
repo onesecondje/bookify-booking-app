@@ -2,6 +2,7 @@ export interface BusinessDashboardProps {
   searchParams: Promise<{
     specialistId?: string | string[];
     bookingStatus?: string | string[];
+    bookingPeriod?: string | string[];
     cursor?: string | string[];
   }>;
 }

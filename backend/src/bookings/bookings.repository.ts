@@ -2,6 +2,7 @@ import type { ScheduleSlot } from '../availability/types/schedule-slots.types.js
 import { ApiErrorCode } from '../enums/api-error-code.enum.js';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { BusinessBookingAction } from './enums/business-booking-action.enum.js';
+import { BookingPeriod } from './enums/booking-period.enum.js';
 import { BusinessBookingFilter } from './enums/business-booking-filter.enum.js';
 import type { BookingContact, BookingSelection, CreatedBooking } from './types/booking.types.js';
 
@@ -40,15 +41,18 @@ export async function updateUpcomingBusinessBooking(
   return ApiErrorCode.BookingStateConflict;
 }
 
-export async function findUpcomingBusinessBookings(
+export async function findBusinessBookings(
   database: PrismaClient,
   businessId: string,
   now: Date,
   filter: BusinessBookingFilter,
+  period: BookingPeriod,
   cursor?: string,
 ) {
   const pageSize = 50;
-  const startsAt: Prisma.DateTimeFilter = { gt: now };
+  const history = period === BookingPeriod.History;
+  const startsAt: Prisma.DateTimeFilter = history ? { lte: now } : { gt: now };
+  const direction = history ? 'desc' : 'asc';
   if (cursor) {
     const anchor = await database.booking.findFirst({
       where: { businessId, id: cursor },
@@ -58,7 +62,12 @@ export async function findUpcomingBusinessBookings(
       return { bookings: [], nextCursor: null };
     }
     // Let the index seek to the anchor's start time even for a deep page.
-    startsAt.gte = anchor.startsAt;
+    if (history) {
+      // Prisma's Date rounds down to milliseconds. The cursor applies the exact upper bound.
+      startsAt.lt = new Date(anchor.startsAt.getTime() + 1);
+    } else {
+      startsAt.gte = anchor.startsAt;
+    }
   }
 
   const rows = await database.booking.findMany({
@@ -74,7 +83,7 @@ export async function findUpcomingBusinessBookings(
         cancelledAt: { not: null },
       }),
     },
-    orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+    orderBy: [{ startsAt: direction }, { id: direction }],
     ...(cursor && { cursor: { id: cursor } }),
     take: cursor ? pageSize + 2 : pageSize + 1,
     select: {

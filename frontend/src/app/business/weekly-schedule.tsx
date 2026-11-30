@@ -1,4 +1,5 @@
 import { BookingFilter } from '@/enums/booking-filter.enum';
+import { BookingPeriod } from '@/enums/booking-period.enum';
 import styles from './business-bookings.module.css';
 import { weekdays } from './constants/weekdays';
 import type { WeeklyScheduleProps } from './types/weekly-schedule.types';
@@ -14,6 +15,7 @@ export function WeeklySchedule({
   result,
   invalidSelection,
   bookingFilter,
+  bookingPeriod,
   bookingCursor,
 }: WeeklyScheduleProps) {
   const specialists = result?.specialists ?? [];
@@ -28,6 +30,9 @@ export function WeeklySchedule({
             <input type="hidden" name="bookingStatus" value={bookingFilter} />
           )}
           {bookingCursor && <input type="hidden" name="cursor" value={bookingCursor} />}
+          {bookingPeriod !== BookingPeriod.Upcoming && (
+            <input type="hidden" name="bookingPeriod" value={bookingPeriod} />
+          )}
           <label>
             Specialist
             <select name="specialistId" defaultValue={schedule?.id ?? ''} required>

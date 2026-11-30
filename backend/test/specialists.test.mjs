@@ -482,6 +482,7 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
           });
         for (const query of [
           '?bookingStatus=pending',
+          '?bookingPeriod=invalid',
           '?bookingStatus=all&bookingStatus=rejected',
           '?cursor=bad',
         ]) {
@@ -489,7 +490,7 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
             await readPage(query),
             400,
             'INVALID_BOOKING_QUERY',
-            'Provide a valid booking status and cursor.',
+            'Provide a valid booking status, period, and cursor.',
           );
         }
         const approvedAt = new Date('2099-01-01T00:00:00Z');
@@ -524,7 +525,13 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
           specialistId: foreignSpecialist.id,
           serviceId: foreign.id,
         };
-        const fixtures = [...confirmed, rejected, pending, cancelled, foreignCursor];
+        const historical = confirmed.map((booking, index) => ({
+          ...booking,
+          id: randomUUID(),
+          startsAt: new Date(Date.UTC(2000, 1, 1, index)),
+          endsAt: new Date(Date.UTC(2000, 1, 1, index, 30)),
+        }));
+        const fixtures = [...confirmed, rejected, pending, cancelled, foreignCursor, ...historical];
         await prisma.booking.createMany({ data: fixtures });
         try {
           const getPage = async (query) => {
@@ -538,6 +545,17 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
           assert.deepEqual(page, { ids: confirmedIds.slice(0, 50), nextCursor: confirmedIds[49] });
           assert.deepEqual(await getPage('?bookingStatus=rejected'), {
             ids: [rejected.id],
+            nextCursor: null,
+          });
+          const historyIds = historical.map(({ id }) => id).reverse();
+          const historyQuery = '?bookingPeriod=history&bookingStatus=confirmed';
+          const historyPage = await getPage(historyQuery);
+          assert.deepEqual(historyPage, {
+            ids: historyIds.slice(0, 50),
+            nextCursor: historyIds[49],
+          });
+          assert.deepEqual(await getPage(`${historyQuery}&cursor=${historyPage.nextCursor}`), {
+            ids: historyIds.slice(50),
             nextCursor: null,
           });
           assert.deepEqual(await getPage(`?cursor=${foreignCursor.id}`), {

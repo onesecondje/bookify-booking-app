@@ -1,4 +1,5 @@
 import { BookingFilter } from '@/enums/booking-filter.enum';
+import { BookingPeriod } from '@/enums/booking-period.enum';
 import { canViewBusinessDashboard } from '@/lib/business-dashboard-auth';
 import { getBusinessBookings } from '@/lib/business-bookings';
 import { getBusinessSchedule } from '@/lib/business-schedule';
@@ -28,24 +29,31 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
     notFound();
   }
 
-  const { specialistId, bookingStatus, cursor } = await searchParams;
+  const { specialistId, bookingStatus, bookingPeriod, cursor } = await searchParams;
   const selectedId = isUuid(specialistId) ? specialistId : undefined;
   const invalidSelection = specialistId !== undefined && selectedId === undefined;
   const activeFilter =
     bookingFilters.find(({ value }) => value === bookingStatus) ?? bookingFilters[0];
   const bookingCursor = isUuid(cursor) ? cursor : undefined;
+  const period =
+    bookingPeriod === BookingPeriod.History ? BookingPeriod.History : BookingPeriod.Upcoming;
+  const history = period === BookingPeriod.History;
+  const title = history ? 'Booking history' : 'Upcoming bookings';
   const [bookingPage, schedule, services] = await Promise.all([
-    getBusinessBookings(activeFilter.value, bookingCursor),
+    getBusinessBookings(activeFilter.value, period, bookingCursor),
     getBusinessSchedule(selectedId),
     getBusinessServices(),
   ]);
-  function bookingPageHref(filter: BookingFilter, after?: string) {
+  function bookingPageHref(filter: BookingFilter, targetPeriod: BookingPeriod, after?: string) {
     const query = new URLSearchParams();
     if (selectedId) {
       query.set('specialistId', selectedId);
     }
     if (filter !== BookingFilter.All) {
       query.set('bookingStatus', filter);
+    }
+    if (targetPeriod !== BookingPeriod.Upcoming) {
+      query.set('bookingPeriod', targetPeriod);
     }
     if (after) {
       query.set('cursor', after);
@@ -63,12 +71,28 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
       <Link className={styles.backLink} href="/">
         Back to booking
       </Link>
-      <h1>Upcoming bookings</h1>
+      <h1>{title}</h1>
+      <nav className={styles.bookingFilters} aria-label="Booking period">
+        <Link
+          href={bookingPageHref(activeFilter.value, BookingPeriod.Upcoming)}
+          prefetch={false}
+          aria-current={history ? undefined : 'page'}
+        >
+          Upcoming
+        </Link>
+        <Link
+          href={bookingPageHref(activeFilter.value, BookingPeriod.History)}
+          prefetch={false}
+          aria-current={history ? 'page' : undefined}
+        >
+          History
+        </Link>
+      </nav>
       <nav className={styles.bookingFilters} aria-label="Booking status">
         {bookingFilters.map(({ value, label }) => (
           <Link
             key={value}
-            href={bookingPageHref(value)}
+            href={bookingPageHref(value, period)}
             prefetch={false}
             aria-current={value === activeFilter.value ? 'page' : undefined}
           >
@@ -79,10 +103,16 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
       {bookingPage === null ? (
         <p role="status">Bookings are unavailable. Refresh the page to try again.</p>
       ) : bookingPage.bookings.length === 0 ? (
-        <p>{bookingCursor ? 'No more upcoming bookings.' : activeFilter.emptyMessage}</p>
+        <p>
+          {bookingCursor
+            ? 'No more bookings.'
+            : history
+              ? 'No past bookings match this filter.'
+              : activeFilter.emptyMessage}
+        </p>
       ) : (
         <div className={styles.tableScroll}>
-          <table className={styles.table} aria-label="Upcoming bookings">
+          <table className={styles.table} aria-label={title}>
             <thead>
               <tr>
                 <th scope="col">Time (UTC)</th>
@@ -92,7 +122,7 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
                 <th scope="col">Phone</th>
                 <th scope="col">Status</th>
                 <th scope="col">Rejected or cancelled at (UTC)</th>
-                <th scope="col">Actions</th>
+                {!history && <th scope="col">Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -121,14 +151,16 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
                       '—'
                     )}
                   </td>
-                  <td>
-                    {!booking.cancelledAt &&
-                      (booking.approvedAt ? (
-                        <CancelBookingForm bookingId={booking.id} />
-                      ) : (
-                        <ReviewBookingForm bookingId={booking.id} />
-                      ))}
-                  </td>
+                  {!history && (
+                    <td>
+                      {!booking.cancelledAt &&
+                        (booking.approvedAt ? (
+                          <CancelBookingForm bookingId={booking.id} />
+                        ) : (
+                          <ReviewBookingForm bookingId={booking.id} />
+                        ))}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -138,13 +170,13 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
       {(bookingCursor || bookingPage?.nextCursor) && (
         <nav className={styles.bookingPagination} aria-label="Booking pages">
           {bookingCursor && (
-            <Link href={bookingPageHref(activeFilter.value)} prefetch={false}>
+            <Link href={bookingPageHref(activeFilter.value, period)} prefetch={false}>
               First page
             </Link>
           )}
           {bookingPage?.nextCursor && (
             <Link
-              href={bookingPageHref(activeFilter.value, bookingPage.nextCursor)}
+              href={bookingPageHref(activeFilter.value, period, bookingPage.nextCursor)}
               prefetch={false}
             >
               Next page
@@ -160,6 +192,7 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
         result={schedule}
         invalidSelection={invalidSelection}
         bookingFilter={activeFilter.value}
+        bookingPeriod={period}
         bookingCursor={bookingCursor}
       />
     </main>
