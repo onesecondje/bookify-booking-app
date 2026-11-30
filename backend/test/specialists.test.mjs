@@ -39,6 +39,7 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       '20261118000100_add_bookings',
       '20261119000100_add_booking_customer_contact',
       '20261126000100_add_booking_approval',
+      '20261127000100_index_business_booking_list',
     ]) {
       await pool.query(
         await readFile(
@@ -462,11 +463,109 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
               service: { id: service.id, name: 'Haircut' },
               specialist: { id: first.id, name: first.name },
             })),
+            nextCursor: null,
           });
         } finally {
           await prisma.booking.deleteMany({
             where: { id: { in: [upcoming.id, cancelled.id, past.id, crossBusiness.id] } },
           });
+        }
+      },
+    );
+
+    await t.test(
+      'filters and pages future bookings without skipping a changed cursor booking',
+      async () => {
+        const readPage = async (query) =>
+          globalThis.fetch(`${origin}/api/businesses/${business.id}/bookings${query}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        for (const query of [
+          '?bookingStatus=pending',
+          '?bookingStatus=all&bookingStatus=rejected',
+          '?cursor=bad',
+        ]) {
+          await expectError(
+            await readPage(query),
+            400,
+            'INVALID_BOOKING_QUERY',
+            'Provide a valid booking status and cursor.',
+          );
+        }
+        const approvedAt = new Date('2099-01-01T00:00:00Z');
+        const base = Date.parse('2099-02-01T00:00:00Z');
+        const confirmed = Array.from({ length: 52 }, (_, offset) => ({
+          id: randomUUID(),
+          businessId: business.id,
+          specialistId: first.id,
+          serviceId: service.id,
+          startsAt: new Date(base + offset * 3_600_000),
+          endsAt: new Date(base + offset * 3_600_000 + 1_800_000),
+          approvedAt,
+        }));
+        const firstBooking = confirmed[0];
+        const rejected = {
+          ...firstBooking,
+          id: randomUUID(),
+          approvedAt: null,
+          cancelledAt: approvedAt,
+        };
+        const pending = {
+          ...firstBooking,
+          id: randomUUID(),
+          specialistId: second.id,
+          approvedAt: null,
+        };
+        const cancelled = { ...firstBooking, id: randomUUID(), cancelledAt: approvedAt };
+        const foreignCursor = {
+          ...firstBooking,
+          id: randomUUID(),
+          businessId: other.id,
+          specialistId: foreignSpecialist.id,
+          serviceId: foreign.id,
+        };
+        const fixtures = [...confirmed, rejected, pending, cancelled, foreignCursor];
+        await prisma.booking.createMany({ data: fixtures });
+        try {
+          const getPage = async (query) => {
+            const response = await readPage(query);
+            assert.equal(response.status, 200);
+            const { bookings, nextCursor } = await response.json();
+            return { ids: bookings.map(({ id }) => id), nextCursor };
+          };
+          const page = await getPage('?bookingStatus=confirmed');
+          const confirmedIds = confirmed.map(({ id }) => id);
+          assert.deepEqual(page, { ids: confirmedIds.slice(0, 50), nextCursor: confirmedIds[49] });
+          assert.deepEqual(await getPage('?bookingStatus=rejected'), {
+            ids: [rejected.id],
+            nextCursor: null,
+          });
+          assert.deepEqual(await getPage(`?cursor=${foreignCursor.id}`), {
+            ids: [],
+            nextCursor: null,
+          });
+
+          const firstPage = await getPage('');
+          const allIds = [
+            ...[firstBooking.id, rejected.id, pending.id, cancelled.id].sort(),
+            ...confirmedIds.slice(1),
+          ];
+          assert.deepEqual(firstPage, { ids: allIds.slice(0, 50), nextCursor: allIds[49] });
+          assert.deepEqual(await getPage(`?cursor=${firstPage.nextCursor}`), {
+            ids: allIds.slice(50),
+            nextCursor: null,
+          });
+
+          await prisma.booking.update({
+            where: { id: page.nextCursor },
+            data: { cancelledAt: approvedAt },
+          });
+          assert.deepEqual(await getPage(`?bookingStatus=confirmed&cursor=${page.nextCursor}`), {
+            ids: confirmedIds.slice(50),
+            nextCursor: null,
+          });
+        } finally {
+          await prisma.booking.deleteMany({ where: { id: { in: fixtures.map(({ id }) => id) } } });
         }
       },
     );

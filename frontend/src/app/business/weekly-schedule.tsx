@@ -1,6 +1,6 @@
+import { BookingFilter } from '@/enums/booking-filter.enum';
 import styles from './business-bookings.module.css';
 import { weekdays } from './constants/weekdays';
-import { BookingFilter } from './enums/booking-filter.enum';
 import type { WeeklyScheduleProps } from './types/weekly-schedule.types';
 import { WorkingDayForm } from './working-day-form';
 
@@ -10,7 +10,12 @@ function formatWorkingTime(minute: number): string {
   return `${hours}:${minutes}`;
 }
 
-export function WeeklySchedule({ result, invalidSelection, bookingFilter }: WeeklyScheduleProps) {
+export function WeeklySchedule({
+  result,
+  invalidSelection,
+  bookingFilter,
+  bookingCursor,
+}: WeeklyScheduleProps) {
   const specialists = result?.specialists ?? [];
   const schedule = invalidSelection ? null : result?.schedule;
 
@@ -22,6 +27,7 @@ export function WeeklySchedule({ result, invalidSelection, bookingFilter }: Week
           {bookingFilter !== BookingFilter.All && (
             <input type="hidden" name="bookingStatus" value={bookingFilter} />
           )}
+          {bookingCursor && <input type="hidden" name="cursor" value={bookingCursor} />}
           <label>
             Specialist
             <select name="specialistId" defaultValue={schedule?.id ?? ''} required>

@@ -1,4 +1,4 @@
-import type { BusinessBooking } from './types/business-bookings.types';
+import type { BusinessBooking, BusinessBookingsPage } from './types/business-bookings.types';
 import { isUtcInstant } from './validation/utc-instant';
 import { isUuid } from './validation/uuid';
 
@@ -26,13 +26,14 @@ function isBooking(value: unknown): value is BusinessBooking {
   );
 }
 
-export function parseBusinessBookings(payload: unknown): BusinessBooking[] {
+export function parseBusinessBookings(payload: unknown): BusinessBookingsPage {
   if (
     !isRecord(payload) ||
     !Array.isArray(payload.bookings) ||
-    !payload.bookings.every(isBooking)
+    !payload.bookings.every(isBooking) ||
+    (payload.nextCursor !== null && !isUuid(payload.nextCursor))
   ) {
     throw new Error('Invalid business bookings response.');
   }
-  return payload.bookings;
+  return { bookings: payload.bookings, nextCursor: payload.nextCursor };
 }

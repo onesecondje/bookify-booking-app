@@ -176,8 +176,10 @@ The dashboard shows rejected and cancelled bookings with their final status.
 
 Switch between **All bookings**, **Confirmed bookings**, and **Rejected
 bookings** in the upcoming booking list. Pending requests and bookings
-cancelled after confirmation appear in **All bookings**. The selected filter is
-stored in the URL.
+cancelled after confirmation appear in **All bookings**. The URL stores the
+selected filter and page position. Express filters the list in PostgreSQL and
+returns at most 50 rows per page. Use **Next page** to continue or **First page**
+to return to the start of the filtered list.
 
 In **Weekly schedule**, choose a specialist and select **Show schedule**. The
 selection is stored in the `specialistId` URL parameter. Active specialists are

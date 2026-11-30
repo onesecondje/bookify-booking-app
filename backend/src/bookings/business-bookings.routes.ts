@@ -8,6 +8,7 @@ import {
 } from './bookings.repository.js';
 import { requireBusinessAccess } from './business-booking-access.js';
 import { BusinessBookingAction } from './enums/business-booking-action.enum.js';
+import { BusinessBookingFilter } from './enums/business-booking-filter.enum.js';
 import type { BusinessBookingAccess } from './types/business-booking-access.types.js';
 
 export function createBusinessBookingsRouter(
@@ -19,12 +20,25 @@ export function createBusinessBookingsRouter(
   router.use('/businesses/:businessId/bookings', requireBusinessAccess(access));
 
   router.get('/businesses/:businessId/bookings', async (req, res) => {
-    const bookings = await findUpcomingBusinessBookings(
+    const { bookingStatus = BusinessBookingFilter.All, cursor } = req.query;
+    const filter = Object.values(BusinessBookingFilter).find((value) => value === bookingStatus);
+    if (!filter || (cursor !== undefined && !isUuid(cursor))) {
+      res.status(400).json({
+        error: {
+          code: ApiErrorCode.InvalidBookingQuery,
+          message: 'Provide a valid booking status and cursor.',
+        },
+      });
+      return;
+    }
+    const page = await findUpcomingBusinessBookings(
       database,
       req.params.businessId.toLowerCase(),
       new Date(),
+      filter,
+      cursor?.toLowerCase(),
     );
-    res.status(200).json({ bookings });
+    res.status(200).json(page);
   });
 
   for (const action of Object.values(BusinessBookingAction)) {

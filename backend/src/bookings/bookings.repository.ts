@@ -2,6 +2,7 @@ import type { ScheduleSlot } from '../availability/types/schedule-slots.types.js
 import { ApiErrorCode } from '../enums/api-error-code.enum.js';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { BusinessBookingAction } from './enums/business-booking-action.enum.js';
+import { BusinessBookingFilter } from './enums/business-booking-filter.enum.js';
 import type { BookingContact, BookingSelection, CreatedBooking } from './types/booking.types.js';
 
 export async function updateUpcomingBusinessBooking(
@@ -39,14 +40,43 @@ export async function updateUpcomingBusinessBooking(
   return ApiErrorCode.BookingStateConflict;
 }
 
-export function findUpcomingBusinessBookings(
+export async function findUpcomingBusinessBookings(
   database: PrismaClient,
   businessId: string,
   now: Date,
+  filter: BusinessBookingFilter,
+  cursor?: string,
 ) {
-  return database.booking.findMany({
-    where: { businessId, startsAt: { gt: now } },
+  const pageSize = 50;
+  const startsAt: Prisma.DateTimeFilter = { gt: now };
+  if (cursor) {
+    const anchor = await database.booking.findFirst({
+      where: { businessId, id: cursor },
+      select: { startsAt: true },
+    });
+    if (!anchor) {
+      return { bookings: [], nextCursor: null };
+    }
+    // Let the index seek to the anchor's start time even for a deep page.
+    startsAt.gte = anchor.startsAt;
+  }
+
+  const rows = await database.booking.findMany({
+    where: {
+      businessId,
+      startsAt,
+      ...(filter === BusinessBookingFilter.Confirmed && {
+        approvedAt: { not: null },
+        cancelledAt: null,
+      }),
+      ...(filter === BusinessBookingFilter.Rejected && {
+        approvedAt: null,
+        cancelledAt: { not: null },
+      }),
+    },
     orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+    ...(cursor && { cursor: { id: cursor } }),
+    take: cursor ? pageSize + 2 : pageSize + 1,
     select: {
       id: true,
       startsAt: true,
@@ -59,6 +89,13 @@ export function findUpcomingBusinessBookings(
       specialist: { select: { id: true, name: true } },
     },
   });
+  // Prisma includes the anchor if it still matches. A booking may change status between pages.
+  const remaining = rows[0]?.id === cursor ? rows.slice(1) : rows;
+  const bookings = remaining.slice(0, pageSize);
+  return {
+    bookings,
+    nextCursor: remaining.length > pageSize ? (bookings.at(-1)?.id ?? null) : null,
+  };
 }
 
 export async function insertBooking(

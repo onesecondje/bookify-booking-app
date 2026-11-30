@@ -99,5 +99,6 @@ model Booking {
 
   @@index([businessId, specialistId, startsAt], map: "bookings_specialist_start_idx")
   @@index([businessId, serviceId], map: "bookings_service_idx")
+  @@index([businessId, startsAt, id], map: "bookings_business_start_id_idx")
   @@map("bookings")
 }

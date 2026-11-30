@@ -25,6 +25,7 @@ const migrations = [
   '20261118000100_add_bookings',
   '20261119000100_add_booking_customer_contact',
   '20261126000100_add_booking_approval',
+  '20261127000100_index_business_booking_list',
 ];
 
 async function migrate(schema, ...args) {
@@ -199,7 +200,8 @@ test('bookings retain their intervals and atomically prevent active specialist o
 
 test('booking approval migration preserves the status of existing bookings', async () => {
   await withDatabase(async (pool) => {
-    for (const migration of migrations.slice(0, -1)) {
+    const approval = '20261126000100_add_booking_approval';
+    for (const migration of migrations.slice(0, migrations.indexOf(approval))) {
       await pool.query(
         await readFile(
           new URL(`../prisma/migrations/${migration}/migration.sql`, import.meta.url),
@@ -224,7 +226,7 @@ test('booking approval migration preserves the status of existing bookings', asy
     const original = await pool.query('SELECT * FROM bookings ORDER BY id');
     await pool.query(
       await readFile(
-        new URL(`../prisma/migrations/${migrations.at(-1)}/migration.sql`, import.meta.url),
+        new URL(`../prisma/migrations/${approval}/migration.sql`, import.meta.url),
         'utf8',
       ),
     );
@@ -243,6 +245,14 @@ test('Prisma deploy is repeatable and preserves database constraints and default
     const history = await pool.query('SELECT migration_name, finished_at FROM _prisma_migrations');
     assert.deepEqual(history.rows.map((row) => row.migration_name).sort(), migrations);
     assert.ok(history.rows.every((row) => row.finished_at));
+    const bookingIndex = await pool.query(
+      'SELECT indexdef FROM pg_indexes WHERE schemaname = $1 AND indexname = $2',
+      [schema, 'bookings_business_start_id_idx'],
+    );
+    assert.match(
+      bookingIndex.rows[0]?.indexdef ?? '',
+      /USING btree \(business_id, starts_at, id\)/,
+    );
     const { rows: businesses } = await pool.query(
       'INSERT INTO businesses (name, time_zone) VALUES ($1, $2) RETURNING *',
       ['Example Studio', 'Europe/Warsaw'],
@@ -323,7 +333,10 @@ test('baselining existing tables preserves records and does not recreate tables'
       tableBefore,
     );
     assert.equal((await pool.query('SELECT * FROM businesses')).rowCount, 1);
-    assert.equal((await pool.query('SELECT * FROM _prisma_migrations')).rowCount, migrations.length);
+    assert.equal(
+      (await pool.query('SELECT * FROM _prisma_migrations')).rowCount,
+      migrations.length,
+    );
   });
 });
 

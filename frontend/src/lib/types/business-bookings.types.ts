@@ -11,3 +11,8 @@ export type BusinessBooking = {
 };
 
 export type BusinessBookingAction = 'approve' | 'reject' | 'cancel';
+
+export type BusinessBookingsPage = {
+  bookings: BusinessBooking[];
+  nextCursor: string | null;
+};

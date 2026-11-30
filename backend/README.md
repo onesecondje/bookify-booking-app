@@ -374,12 +374,20 @@ Keep it server-side and use HTTPS outside local development. With both settings
 empty, the endpoint denies access. Missing or invalid credentials return `401`.
 A valid token used with another business ID returns `403`.
 
-The response is `200 { bookings: [...] }`, sorted by start time and then ID.
+The response is `200 { bookings: [...], nextCursor }`, sorted by start time and
+then ID. The API returns at most 50 bookings per page. Send
+`bookingStatus=confirmed` for approved appointments without a cancellation,
+or `bookingStatus=rejected` for requests closed before approval. Omit the filter
+or use `bookingStatus=all` for every status. Use `cursor=<nextCursor>` with the
+same filter to continue from the last booking on the previous page. A null
+`nextCursor` marks the final page. Invalid query values return `400`.
 Each booking includes its ID, UTC start and end, nullable `approvedAt` and
 `cancelledAt` timestamps, customer name and phone, and the IDs and names of its
 service and specialist. Future
 cancelled bookings are included with `cancelledAt`; legacy contacts may be null.
 An empty list returns `200`. Responses use `Cache-Control: no-store`.
+Past bookings remain in `bookings`. This endpoint selects only future starts
+through the business, start time, and ID index.
 
 The protected `PATCH /api/businesses/:businessId/bookings/:bookingId/{action}`
 endpoints use the same credentials and apply to upcoming bookings for the managed

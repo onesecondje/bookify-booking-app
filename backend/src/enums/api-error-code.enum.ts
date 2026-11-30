@@ -4,6 +4,7 @@ export enum ApiErrorCode {
   InvalidWorkingHours = 'INVALID_WORKING_HOURS',
   ScheduleConflict = 'SCHEDULE_CONFLICT',
   InvalidBookingId = 'INVALID_BOOKING_ID',
+  InvalidBookingQuery = 'INVALID_BOOKING_QUERY',
   BookingNotFound = 'BOOKING_NOT_FOUND',
   BookingStateConflict = 'BOOKING_STATE_CONFLICT',
   Unauthorized = 'UNAUTHORIZED',

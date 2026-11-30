@@ -217,6 +217,14 @@ and await approval. A rejected request has `cancelled_at` set and
 The existing overlap constraint covers pending and confirmed bookings through
 its `cancelled_at IS NULL` predicate.
 
+## Business booking list index
+
+Migration `20261127000100_index_business_booking_list` adds a B-tree index on
+`(business_id, starts_at, id)`. The dashboard uses it to find a business's
+upcoming rows in display order and to continue after a page cursor.
+The standalone `CREATE INDEX CONCURRENTLY` allows normal writes while the
+index is built.
+
 ## Integration tests
 
 Run `pnpm -C backend test` with PostgreSQL available and CREATE SCHEMA permission.

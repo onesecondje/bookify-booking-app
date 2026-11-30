@@ -14,14 +14,20 @@
   text-decoration: underline;
 }
 
-.bookingFilters {
+.bookingFilters,
+.bookingPagination {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1rem;
   margin-bottom: 1rem;
 }
 
-.bookingFilters a {
+.bookingPagination {
+  margin-top: 0.75rem;
+}
+
+.bookingFilters a,
+.bookingPagination a {
   padding-block: 0.375rem;
   text-decoration: underline;
   text-underline-offset: 0.25rem;
