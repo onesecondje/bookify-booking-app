@@ -5,6 +5,9 @@ export type SpecialistSummary = {
   name: string;
 };
 
+export type ManagedSpecialist = SpecialistSummary & { isActive: boolean };
+export type SpecialistUpdate = { name: string } | { isActive: false };
+
 export type SpecialistsResult =
   | { status: SpecialistsLoadStatus.Ready; specialists: SpecialistSummary[] }
   | {

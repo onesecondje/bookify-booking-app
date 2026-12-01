@@ -10,6 +10,7 @@ import type { PrismaClient } from './generated/prisma/client.js';
 import { createServicesRouter } from './services/services.routes.js';
 import { createSpecialistsRouter } from './specialists/specialists.routes.js';
 import { createBusinessScheduleRouter } from './specialists/business-schedule.routes.js';
+import { createBusinessSpecialistsRouter } from './specialists/business-specialists.routes.js';
 import { createScheduleOverridesRouter } from './specialists/schedule-overrides.routes.js';
 
 // Configure request handling without opening a network port.
@@ -27,6 +28,7 @@ export function createApp(
 
   app.use('/api', createServicesRouter(database, businessBookingAccess));
   app.use('/api', createSpecialistsRouter(database));
+  app.use('/api', createBusinessSpecialistsRouter(database, businessBookingAccess));
   app.use('/api', createAvailabilityRouter(database));
   app.use('/api', createBookingsRouter(database));
   app.use('/api', createBusinessBookingsRouter(database, businessBookingAccess));

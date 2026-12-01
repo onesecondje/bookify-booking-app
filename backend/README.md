@@ -162,6 +162,22 @@ future migrations, transaction behavior, and integration tests.
 
 ## Specialists
 
+The managed roster is available at `/api/businesses/:businessId/manage/specialists`.
+All operations require a Bearer token scoped to the business.
+
+- `GET` returns `{ specialists }` with each specialist's ID, name, and active
+  status. Active specialists come first, then rows are ordered by name and ID.
+- `POST` takes `{ name }` and returns `201 { specialist }`. The trimmed name
+  must contain 1 to 100 characters and no control characters. New specialists
+  are active and start without service assignments or working periods.
+- `PATCH /:specialistId` accepts `{ name }` to rename or `{ isActive: false }`
+  to deactivate, and returns `204`. Each command updates only the field it
+  changes. An ID outside the managed business returns `404`.
+
+Deactivation retains the specialist row, service assignments, schedules, and
+existing bookings. Public specialist selection and new booking requests require
+an active specialist. Dashboard records use the current specialist name.
+
 The database also contains Specialist and SpecialistService models. Specialists
 belong to a business; explicit service assignments support many-to-many relations.
 Composite foreign keys prevent cross-business assignments, and a composite primary

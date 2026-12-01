@@ -6,6 +6,7 @@ import styles from './business-bookings.module.css';
 import { BusinessBookings } from './business-bookings';
 import { BusinessSchedule } from './business-schedule';
 import { BusinessServices } from './business-services';
+import { BusinessSpecialists } from './business-specialists';
 import { dashboardSections } from './constants/dashboard-sections';
 import { DashboardSection } from './enums/dashboard-section.enum';
 import type { BusinessDashboardProps } from './types/business-dashboard.types';
@@ -52,6 +53,7 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
       </nav>
       {section === DashboardSection.Bookings && <BusinessBookings {...query} />}
       {section === DashboardSection.Services && <BusinessServices />}
+      {section === DashboardSection.Specialists && <BusinessSpecialists />}
       {section === DashboardSection.Schedule && <BusinessSchedule {...query} />}
     </main>
   );

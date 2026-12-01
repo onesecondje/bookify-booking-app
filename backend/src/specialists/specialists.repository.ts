@@ -1,6 +1,51 @@
 import { ServiceSpecialistsStatus } from '../enums/service-specialists-status.enum.js';
-import type { PrismaClient } from '../generated/prisma/client.js';
+import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
+import type { SpecialistUpdate } from './types/specialist-update.types.js';
 import type { WorkingHours } from './types/working-hours.types.js';
+
+const managedSpecialists = {
+  orderBy: [{ isActive: 'desc' }, { name: 'asc' }, { id: 'asc' }],
+  select: { id: true, name: true, isActive: true },
+} satisfies Prisma.Business$specialistsArgs;
+
+export async function findManagedBusinessSpecialists(database: PrismaClient, businessId: string) {
+  const business = await database.business.findUnique({
+    where: { id: businessId },
+    select: { specialists: managedSpecialists },
+  });
+  return business?.specialists ?? null;
+}
+
+export async function createManagedBusinessSpecialist(
+  database: PrismaClient,
+  businessId: string,
+  name: string,
+) {
+  try {
+    return await database.specialist.create({
+      data: { businessId, name },
+      select: managedSpecialists.select,
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function updateManagedBusinessSpecialist(
+  database: PrismaClient,
+  businessId: string,
+  specialistId: string,
+  update: SpecialistUpdate,
+) {
+  const { count } = await database.specialist.updateMany({
+    where: { businessId, id: specialistId },
+    data: update,
+  });
+  return count > 0;
+}
 
 export function replaceSpecialistWorkingDay(
   database: PrismaClient,
@@ -41,10 +86,7 @@ export async function findBusinessSchedule(
     where: { id: businessId },
     select: {
       timeZone: true,
-      specialists: {
-        orderBy: [{ isActive: 'desc' }, { name: 'asc' }, { id: 'asc' }],
-        select: { id: true, name: true, isActive: true },
-      },
+      specialists: managedSpecialists,
     },
   });
   if (!business) {

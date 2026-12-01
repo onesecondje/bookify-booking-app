@@ -1084,6 +1084,136 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
     });
 
     await t.test(
+      'manages specialists within the business and preserves bookings on deactivation',
+      async () => {
+        const manage = (method, { id, target = business.id, body, authenticated = true } = {}) =>
+          globalThis.fetch(
+            `${origin}/api/businesses/${target}/manage/specialists${id ? `/${id}` : ''}`,
+            {
+              method,
+              headers: {
+                ...(authenticated && { Authorization: `Bearer ${token}` }),
+                ...(body && { 'Content-Type': 'application/json' }),
+              },
+              body: body && JSON.stringify(body),
+            },
+          );
+
+        for (const [method, options] of [
+          ['GET', {}],
+          ['POST', { body: { name: 'New specialist' } }],
+          ['PATCH', { id: first.id, body: { isActive: false } }],
+        ]) {
+          assert.equal((await manage(method, { ...options, authenticated: false })).status, 401);
+          assert.equal((await manage(method, { ...options, target: other.id })).status, 403);
+        }
+
+        const list = await manage('GET');
+        assert.equal(list.status, 200);
+        assert.equal(list.headers.get('cache-control'), 'no-store');
+        assert.ok(
+          (await list.json()).specialists.some(
+            ({ id, isActive }) => id === disabled.id && !isActive,
+          ),
+        );
+        for (const name of ['', '   ', 'x'.repeat(101), 'First\nLast', 42]) {
+          assert.equal((await manage('POST', { body: { name } })).status, 400);
+        }
+
+        const created = await manage('POST', { body: { name: '  Test Specialist  ' } });
+        assert.equal(created.status, 201);
+        const { specialist } = await created.json();
+        assert.deepEqual(specialist, {
+          id: specialist.id,
+          name: 'Test Specialist',
+          isActive: true,
+        });
+        const specialistId = specialist.id;
+        assert.equal(await prisma.specialistWorkingPeriod.count({ where: { specialistId } }), 0);
+        assert.equal(await prisma.specialistService.count({ where: { specialistId } }), 0);
+        for (const body of [
+          { isActive: true },
+          { isActive: 'false' },
+          { name: 'Both', isActive: false },
+        ]) {
+          assert.equal((await manage('PATCH', { id: specialistId, body })).status, 400);
+        }
+        assert.equal((await manage('PATCH', { id: 'bad', body: { name: 'Updated' } })).status, 400);
+        assert.equal(
+          (await manage('PATCH', { id: foreignSpecialist.id, body: { name: 'Updated' } })).status,
+          404,
+        );
+
+        const date = '2099-01-13';
+        const weekday = ((new Date(date).getUTCDay() + 6) % 7) + 1;
+        await prisma.specialistService.create({
+          data: { businessId: business.id, serviceId: service.id, specialistId },
+        });
+        await prisma.specialistWorkingPeriod.create({
+          data: {
+            businessId: business.id,
+            specialistId,
+            weekday,
+            startMinute: 540,
+            endMinute: 660,
+          },
+        });
+        const servicePath = `${origin}/api/businesses/${business.id}/services/${service.id}/specialists/${specialistId}`;
+        const readAvailability = () => globalThis.fetch(`${servicePath}/availability?date=${date}`);
+        const availability = await readAvailability();
+        assert.equal(availability.status, 200);
+        const { slots } = await availability.json();
+        const book = (startsAt) =>
+          globalThis.fetch(`${servicePath}/bookings`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              date,
+              startsAt,
+              customerName: 'Sample Client',
+              customerPhone: '+12025550123',
+            }),
+          });
+        const booked = await book(slots[0].startsAt);
+        assert.equal(booked.status, 201);
+        const { booking } = await booked.json();
+        const original = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+
+        // Independent patches can complete in either order without overwriting each other.
+        const updates = await Promise.all([
+          manage('PATCH', { id: specialistId, body: { name: '  Updated Specialist  ' } }),
+          manage('PATCH', { id: specialistId, body: { isActive: false } }),
+        ]);
+        assert.deepEqual(
+          updates.map(({ status }) => status),
+          [204, 204],
+        );
+        assert.equal(
+          (await manage('PATCH', { id: specialistId, body: { isActive: false } })).status,
+          204,
+        );
+        const updatedList = await (await manage('GET')).json();
+        assert.deepEqual(
+          updatedList.specialists.find(({ id }) => id === specialistId),
+          {
+            id: specialistId,
+            name: 'Updated Specialist',
+            isActive: false,
+          },
+        );
+        assert.deepEqual((await (await request()).json()).specialists, [first, second]);
+        assert.equal((await readAvailability()).status, 404);
+        assert.equal((await book(slots.at(-1).startsAt)).status, 404);
+        assert.equal(await prisma.specialistWorkingPeriod.count({ where: { specialistId } }), 1);
+        assert.equal(await prisma.specialistService.count({ where: { specialistId } }), 1);
+        assert.deepEqual(
+          await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }),
+          original,
+        );
+      },
+    );
+
+    await t.test(
       'service edits change future booking duration and preserve existing bookings',
       async () => {
         const editable = await makeService(business.id, 'Consultation');

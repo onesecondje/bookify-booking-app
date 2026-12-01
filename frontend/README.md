@@ -166,7 +166,7 @@ development. This pilot uses a shared business login.
 Set `BOOKIFY_MANAGED_BUSINESS_ID` and `BOOKIFY_BUSINESS_BOOKINGS_TOKEN` on both
 servers. Next.js uses the API token only for its server-to-server request to
 Express. Use the dashboard navigation to switch between **Bookings**,
-**Services**, and **Schedule**. **Bookings** is the default section. The URL
+**Services**, **Specialists**, and **Schedule**. **Bookings** is the default section. The URL
 stores the active section and preserves booking filters and schedule selections
 when switching sections.
 
@@ -223,6 +223,12 @@ Expand **Add service**, enter a name and duration, and choose one or more
 active specialists. The new service is active and appears in the public
 catalogue. Guests can choose its assigned specialists and book any available
 slot that fits the service duration.
+
+In **Specialists**, select **Add specialist** to create an active specialist.
+Assign services under **Services** and set working hours under **Schedule**
+before clients can book them. Use **Edit** to change the name or **Deactivate**
+to close new public bookings. Existing bookings, schedules, and service
+assignments are retained. Inactive specialists remain visible in the dashboard.
 
 ### Planned business features
 

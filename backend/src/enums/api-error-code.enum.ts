@@ -12,6 +12,7 @@ export enum ApiErrorCode {
   InvalidBusinessId = 'INVALID_BUSINESS_ID',
   InvalidServiceId = 'INVALID_SERVICE_ID',
   InvalidSpecialistId = 'INVALID_SPECIALIST_ID',
+  InvalidSpecialistDetails = 'INVALID_SPECIALIST_DETAILS',
   InvalidDate = 'INVALID_DATE',
   InvalidStartsAt = 'INVALID_STARTS_AT',
   InvalidBookingBody = 'INVALID_BOOKING_BODY',

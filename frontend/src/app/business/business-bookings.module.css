@@ -406,6 +406,17 @@
   align-items: center;
 }
 
+.specialistActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.specialistActions button {
+  min-height: 2rem;
+}
+
 @media (max-width: 40rem) {
   .bookingFilters a,
   .bookingPagination a {
