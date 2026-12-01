@@ -6,6 +6,7 @@ export function findAvailabilitySchedule(
   serviceId: string,
   specialistId: string,
   weekday: number,
+  date: Date,
 ) {
   return database.business.findUnique({
     where: { id: businessId },
@@ -23,6 +24,10 @@ export function findAvailabilitySchedule(
                   workingPeriods: {
                     where: { weekday },
                     select: { weekday: true, startMinute: true, endMinute: true },
+                  },
+                  scheduleOverrides: {
+                    where: { date },
+                    select: { periods: { select: { startMinute: true, endMinute: true } } },
                   },
                 },
               },

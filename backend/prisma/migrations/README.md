@@ -225,6 +225,16 @@ upcoming rows in display order and to continue after a page cursor.
 The standalone `CREATE INDEX CONCURRENTLY` allows normal writes while the
 index is built.
 
+## Date-specific schedule overrides
+
+Migration `20261130000100_add_schedule_overrides` stores one override per
+business, specialist and local calendar date. The parent row distinguishes an
+explicit day off (no child periods) from the weekly fallback (no parent row).
+Child periods use minutes from local midnight. A check constraint enforces
+minute bounds, and the existing GiST UUID operator class enforces non-overlap
+within each override. Touching intervals are allowed. Deleting a parent
+deletes its periods through the foreign key's `ON DELETE CASCADE`.
+
 ## Integration tests
 
 Run `pnpm -C backend test` with PostgreSQL available and CREATE SCHEMA permission.

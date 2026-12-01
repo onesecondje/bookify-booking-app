@@ -26,6 +26,7 @@ const migrations = [
   '20261119000100_add_booking_customer_contact',
   '20261126000100_add_booking_approval',
   '20261127000100_index_business_booking_list',
+  '20261130000100_add_schedule_overrides',
 ];
 
 async function migrate(schema, ...args) {

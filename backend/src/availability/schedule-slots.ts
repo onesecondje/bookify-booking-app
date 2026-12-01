@@ -9,7 +9,7 @@ import type {
 } from './types/schedule-slots.types.js';
 
 // Pure calculation: the caller supplies the current instant for reproducible tests.
-// These slots reflect schedules only; bookings and date exceptions are not subtracted yet.
+// The caller supplies effective working periods before existing bookings are considered.
 export function generateScheduleSlots({
   date,
   timeZone,

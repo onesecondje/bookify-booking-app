@@ -282,7 +282,7 @@ working period; adjacent periods are not merged. Results contain UTC `startsAt` 
 `endsAt` strings and are sorted by their actual instants, including repeated hours.
 
 The calculator produces schedule candidates. The GET endpoint filters active
-bookings separately. Date exceptions are future work. Tests exercise demo lunch/weekend
+bookings separately. The caller supplies the effective hours for the date. Tests exercise demo lunch/weekend
 rules, invalid inputs, past starts, next midnight, DST gaps/folds, elapsed duration,
 uncertain boundaries, and preservation of input arrays.
 
@@ -506,6 +506,23 @@ Relative imports use the emitted JavaScript file extension: `app.ts` compiles to
 `app.js`, so Node.js can resolve the module after compilation. TypeScript resolves
 the corresponding `.ts` source file during type checking, and `tsx` supports this
 import when running the source code directly.
+
+## Date-specific schedule overrides
+
+`/api/businesses/:businessId/schedule/:specialistId/overrides/:date` uses the
+same business credentials and specialist ownership checks as weekly schedule
+management. The date is an ISO calendar day (`YYYY-MM-DD`) in the business time
+zone, and working periods use minutes from local midnight.
+
+- `GET` returns `{ date, override: null }` when the weekly schedule applies, or
+  `{ date, override: { periods: [...] } }` when an override exists.
+- `PUT` replaces all override periods with `{ periods: [{ startMinute, endMinute }] }`.
+  Send `{ periods: [] }` to mark the date as a day off. Success returns `204`.
+- `DELETE` restores the weekly schedule for that date and returns `204`. Deleting an
+  absent override for an existing specialist also succeeds.
+
+Public availability and booking creation use the override when one exists.
+Other dates use their own effective hours. Changes preserve existing bookings.
 
 ## Business service catalogue
 

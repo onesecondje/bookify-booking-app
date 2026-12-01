@@ -1,6 +1,7 @@
 import { ApiErrorCode } from '../enums/api-error-code.enum.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import type { parseLocalDate } from '../validation/local-date.js';
+import { toDatabaseDate } from '../validation/local-date.js';
 import { findActiveBookingsInWindow, findAvailabilitySchedule } from './availability.repository.js';
 import { generateScheduleSlots } from './schedule-slots.js';
 
@@ -17,6 +18,7 @@ export async function getScheduleAvailability(
     serviceId,
     specialistId,
     date.dayOfWeek,
+    toDatabaseDate(date),
   );
   if (!business) {
     return { error: { code: ApiErrorCode.BusinessNotFound, message: 'Business not found.' } };
@@ -36,10 +38,15 @@ export async function getScheduleAvailability(
   }
 
   const localDate = date.toString();
+  const { workingPeriods, scheduleOverrides } = assignment.specialist;
+  const override = scheduleOverrides[0];
+  const periods = override
+    ? override.periods.map((period) => ({ ...period, weekday: date.dayOfWeek }))
+    : workingPeriods;
   const result = generateScheduleSlots({
     date: localDate,
     timeZone: business.timeZone,
-    periods: assignment.specialist.workingPeriods,
+    periods,
     durationMinutes: service.durationMinutes,
     now: new Date().toISOString(),
   });

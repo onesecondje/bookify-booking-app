@@ -40,6 +40,7 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       '20261119000100_add_booking_customer_contact',
       '20261126000100_add_booking_approval',
       '20261127000100_index_business_booking_list',
+      '20261130000100_add_schedule_overrides',
     ]) {
       await pool.query(
         await readFile(
@@ -328,6 +329,125 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
             'INVALID_DATE',
             'date must be a valid YYYY-MM-DD date.',
           );
+        }
+      },
+    );
+
+    await t.test(
+      'date overrides replace weekly hours for availability and new bookings',
+      async () => {
+        const date = '2099-01-12';
+        const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+        const url = (target = business.id, specialist = first.id, day = date) =>
+          `${origin}/api/businesses/${target}/schedule/${specialist}/overrides/${day}`;
+        const put = (periods, target = url(), credentials = headers) =>
+          globalThis.fetch(target, {
+            method: 'PUT',
+            headers: credentials,
+            body: JSON.stringify({ periods }),
+          });
+        const get = () => globalThis.fetch(url(), { headers });
+        const remove = () => globalThis.fetch(url(), { headers, method: 'DELETE' });
+        const slots = async (day = date) => {
+          const response = await request(
+            business.id,
+            service.id,
+            `/${first.id}/availability?date=${day}`,
+          );
+          assert.equal(response.status, 200);
+          return (await response.json()).slots;
+        };
+        const book = (startsAt) =>
+          globalThis.fetch(
+            `${origin}/api/businesses/${business.id}/services/${service.id}/specialists/${first.id}/bookings`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                date,
+                startsAt,
+                customerName: 'Example Guest',
+                customerPhone: '+12025550123',
+              }),
+            },
+          );
+
+        assert.equal((await put([], url(), { 'Content-Type': 'application/json' })).status, 401);
+        assert.equal((await put([], url(other.id, foreignSpecialist.id))).status, 403);
+        assert.equal((await put([], url(business.id, foreignSpecialist.id))).status, 404);
+        assert.equal((await put([], url(business.id, first.id, '2099-02-30'))).status, 400);
+        assert.equal(
+          (
+            await put([
+              { startMinute: 500, endMinute: 600 },
+              { startMinute: 590, endMinute: 640 },
+            ])
+          ).status,
+          400,
+        );
+        assert.deepEqual(await (await get()).json(), { date, override: null });
+        const weekly = await slots();
+        assert.equal(weekly[0].startsAt, `${date}T08:00:00Z`);
+        const nextWeek = await slots('2099-01-19');
+
+        const late = { startMinute: 900, endMinute: 930 };
+        const early = { startMinute: 30, endMinute: 60 };
+        assert.equal((await put([late, early])).status, 204);
+        assert.deepEqual(await (await get()).json(), {
+          date,
+          override: { periods: [early, late] },
+        });
+        const { id: overrideId } = await prisma.specialistScheduleOverride.findFirstOrThrow({
+          where: { businessId: business.id, specialistId: first.id },
+        });
+        await assert.rejects(
+          pool.query('INSERT INTO specialist_override_periods VALUES ($1, 40, 70)', [overrideId]),
+          { code: '23P01' },
+        );
+        await assert.rejects(
+          pool.query('INSERT INTO specialist_override_periods VALUES ($1, 1430, 1450)', [
+            overrideId,
+          ]),
+          { code: '23514' },
+        );
+        assert.deepEqual(
+          (await slots()).map(({ startsAt }) => startsAt),
+          ['2099-01-11T23:30:00Z', `${date}T14:00:00Z`],
+        );
+        assert.equal((await book(weekly[0].startsAt)).status, 409);
+        const response = await book(`${date}T14:00:00Z`);
+        assert.equal(response.status, 201);
+        const { booking } = await response.json();
+        const where = { id: booking.id };
+        const saved = await prisma.booking.findUniqueOrThrow({ where });
+        try {
+          assert.equal((await put([])).status, 204);
+          assert.deepEqual(await (await get()).json(), { date, override: { periods: [] } });
+          assert.deepEqual(await slots(), []);
+          assert.deepEqual(await slots('2099-01-19'), nextWeek);
+          assert.equal((await book(weekly[0].startsAt)).status, 409);
+          assert.equal((await remove()).status, 204);
+          assert.equal((await remove()).status, 204);
+          assert.deepEqual(await (await get()).json(), { date, override: null });
+          assert.deepEqual(await slots(), weekly);
+          assert.deepEqual(await prisma.booking.findUniqueOrThrow({ where }), saved);
+          const edits = [[early], [late]];
+          const results = await Promise.all(edits.map((periods) => put(periods)));
+          assert.ok(results.some(({ status }) => status === 204));
+          assert.ok(results.every(({ status }) => status === 204 || status === 409));
+          const final = (await (await get()).json()).override.periods;
+          assert.ok(
+            edits.some(
+              ([period], index) =>
+                results[index].status === 204 &&
+                final.length === 1 &&
+                final[0].startMinute === period.startMinute &&
+                final[0].endMinute === period.endMinute,
+            ),
+          );
+          assert.equal((await remove()).status, 204);
+        } finally {
+          await prisma.booking.delete({ where });
         }
       },
     );
