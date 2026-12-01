@@ -227,11 +227,14 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
                   {!history && (
                     <td>
                       {!booking.cancelledAt &&
-                        Date.parse(booking.startsAt) > asOf &&
-                        (booking.approvedAt ? (
-                          <CancelBookingForm bookingId={booking.id} />
+                        (Date.parse(booking.startsAt) > asOf ? (
+                          booking.approvedAt ? (
+                            <CancelBookingForm bookingId={booking.id} />
+                          ) : (
+                            <ReviewBookingForm bookingId={booking.id} />
+                          )
                         ) : (
-                          <ReviewBookingForm bookingId={booking.id} />
+                          !booking.approvedAt && 'Review closed. The appointment time has passed.'
                         ))}
                     </td>
                   )}
