@@ -5,7 +5,7 @@ import { NumberInput } from '@astryxdesign/core/NumberInput';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Button } from '@astryxdesign/core/Button';
 import { ModalDialog } from '@/shared/ui/modal-dialog';
-import { useActionState, useState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 import styles from '../dashboard.module.css';
 import { saveService } from './business-services.actions';
 import { ServiceSpecialistChoices } from './service-specialist-choices';
@@ -17,12 +17,14 @@ export function ServiceEditForm({ service, specialists }: ServiceEditFormProps) 
   const [duration, setDuration] = useState<number | null>(service.durationMinutes);
   const [isActive, setIsActive] = useState(String(service.isActive));
   const [specialistIds, setSpecialistIds] = useState(() => service.specialists.map(({ id }) => id));
-  const specialistChoices = specialists && [
-    ...specialists,
-    ...service.specialists.filter(
-      ({ id }) => !specialists.some((specialist) => specialist.id === id),
-    ),
-  ];
+  const specialistChoices = useMemo(() => {
+    if (specialists === null) {
+      return null;
+    }
+
+    const availableIds = new Set(specialists.map(({ id }) => id));
+    return [...specialists, ...service.specialists.filter(({ id }) => !availableIds.has(id))];
+  }, [specialists, service.specialists]);
 
   return (
     <ModalDialog title={`Edit ${service.name}`} triggerLabel="Edit">
@@ -70,11 +72,7 @@ export function ServiceEditForm({ service, specialists }: ServiceEditFormProps) 
               <ServiceSpecialistChoices
                 specialists={specialistChoices}
                 selectedIds={specialistIds}
-                onToggle={(id, checked) =>
-                  setSpecialistIds((previous) =>
-                    checked ? [...previous, id] : previous.filter((selected) => selected !== id),
-                  )
-                }
+                onChange={setSpecialistIds}
               />
             </>
           )}

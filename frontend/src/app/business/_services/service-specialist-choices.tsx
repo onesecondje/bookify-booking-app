@@ -1,26 +1,42 @@
-import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
-import styles from '../dashboard.module.css';
+import { Tokenizer } from '@astryxdesign/core/Tokenizer';
+import { createStaticSource } from '@astryxdesign/core/Typeahead';
+import { useMemo } from 'react';
 import type { ServiceSpecialistChoicesProps } from './types/service-forms.types';
 
 export function ServiceSpecialistChoices({
   specialists,
   selectedIds,
-  onToggle,
+  onChange,
 }: ServiceSpecialistChoicesProps) {
+  const items = useMemo(
+    () =>
+      specialists.map(({ id, name, isActive }) => ({
+        id,
+        label: isActive ? name : `${name} (inactive)`,
+      })),
+    [specialists],
+  );
+  const searchSource = useMemo(() => createStaticSource(items), [items]);
+  const selected = useMemo(() => {
+    const ids = new Set(selectedIds);
+    return items.filter(({ id }) => ids.has(id));
+  }, [items, selectedIds]);
+
+  if (items.length === 0) {
+    return <p>No specialists available.</p>;
+  }
+
   return (
-    <fieldset className={styles.specialistChoices}>
-      <legend>Specialists</legend>
-      {specialists.length === 0 && <p>No specialists available.</p>}
-      {specialists.map(({ id, name, isActive }) => (
-        <div key={id}>
-          <CheckboxInput
-            label={isActive ? name : name + ' (inactive)'}
-            value={selectedIds.includes(id)}
-            onChange={(checked) => onToggle(id, checked)}
-          />
-          {selectedIds.includes(id) && <input type="hidden" name="specialistIds" value={id} />}
-        </div>
-      ))}
-    </fieldset>
+    <Tokenizer
+      label="Specialists"
+      htmlName="specialistIds"
+      placeholder="Search specialists"
+      searchSource={searchSource}
+      value={selected}
+      onChange={(selected) => onChange(selected.map(({ id }) => id))}
+      hasEntriesOnFocus
+      controlClassName="[&_.astryx-token>button]:appearance-none [&_.astryx-token>button]:border-0 [&_.astryx-token>button]:bg-transparent"
+      width="100%"
+    />
   );
 }

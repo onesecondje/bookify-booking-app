@@ -244,10 +244,6 @@
   border: 0;
 }
 
-.specialistChoices > div {
-  @apply flex items-center;
-}
-
 .specialistActions {
   @apply flex flex-wrap items-start gap-2;
 }

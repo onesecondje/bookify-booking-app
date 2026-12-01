@@ -12,7 +12,7 @@ export interface ServiceEditFormProps {
 export interface ServiceSpecialistChoicesProps {
   specialists: BusinessServiceSpecialist[];
   selectedIds: string[];
-  onToggle: (id: string, checked: boolean) => void;
+  onChange: (ids: string[]) => void;
 }
 
 export interface ServiceFormState {

@@ -281,14 +281,14 @@ An override only affects new availability for that specialist and date.
 assigned specialists. Inactive specialists are marked, and services without
 assignments show **Unassigned**.
 Expand **Edit** to change a service's name, duration in minutes, active
-status, or assigned specialists. Check active specialists to add them and clear
-checkboxes to remove assignments. Clearing all checkboxes leaves the service
-without specialists for new bookings. Existing bookings keep their specialist
+status, or assigned specialists. Search for specialists by name and select them
+to add tags. Use the remove button on a tag to remove its assignment. Removing
+all tags leaves the service without specialists for new bookings. Existing bookings keep their specialist
 and stored start and end times. The dashboard displays the current service name.
 
 Select **Add service** to open the form in a dialog. Enter a name and duration,
-and choose one or more active specialists. The new service is active and appears in the public
-catalogue. Guests can choose its assigned specialists and book any available
+and use the search field to choose one or more active specialists. The new service
+is active and appears in the public catalogue. Guests can choose its assigned specialists and book any available
 slot that fits the service duration.
 
 In **Specialists**, select **Add specialist** to open the creation dialog.

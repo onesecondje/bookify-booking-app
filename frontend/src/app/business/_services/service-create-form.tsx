@@ -57,11 +57,7 @@ export function ServiceCreateForm({ specialists }: ServiceCreateFormProps) {
             <ServiceSpecialistChoices
               specialists={specialists}
               selectedIds={specialistIds}
-              onToggle={(id, checked) =>
-                setSpecialistIds((previous) =>
-                  checked ? [...previous, id] : previous.filter((selected) => selected !== id),
-                )
-              }
+              onChange={setSpecialistIds}
             />
             <Button
               type="submit"
