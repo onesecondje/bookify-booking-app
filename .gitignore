@@ -38,6 +38,7 @@ yarn-error.log*
 # Testing / Coverage
 # ================================
 coverage/
+/backups/
 
 # ================================
 # TypeScript

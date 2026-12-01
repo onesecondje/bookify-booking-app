@@ -105,6 +105,34 @@ It does not verify the application's tables or password authentication. The SQL
 commands above run inside the container using a local socket; host connections
 use TCP and password authentication.
 
+## Back up and verify PostgreSQL
+
+With the Compose PostgreSQL service running, run from the repository root in PowerShell:
+
+```powershell
+$archive = powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\postgres-backup.ps1
+if ($LASTEXITCODE -eq 0) {
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\postgres-backup.ps1 -VerifyArchive $archive
+}
+```
+
+The first command uses `pg_dump` to take a consistent logical snapshot and
+writes a timestamped custom-format archive to the Git-ignored `backups/`
+directory on the host. Pass `-BackupDirectory` to write to another location.
+Keep an encrypted copy on separate storage for the pilot. The archive contains
+customer contacts and must be kept private. It contains the database schema
+and data at the time of the snapshot. Cluster roles and runtime configuration
+must be provisioned separately.
+
+The execution policy argument applies only to each PowerShell process started
+for this script.
+
+Verification uses `pg_restore` inside a newly created database. Restore runs in
+one transaction. The script reads counts from the application tables, checks
+Prisma migration history and the booking overlap constraint, then removes the
+temporary database. It restores without replaying object owners or grants.
+Only verify archives you trust. The commands are run on demand.
+
 ## Containers and persistent data
 
 The image is the PostgreSQL software template. A container is its running instance.
