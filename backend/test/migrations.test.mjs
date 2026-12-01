@@ -28,6 +28,7 @@ const migrations = [
   '20261127000100_index_business_booking_list',
   '20261130000100_add_schedule_overrides',
   '20261201000100_add_business_public_phone',
+  '20261201000200_add_owner_accounts',
 ];
 
 async function migrate(schema, ...args) {
@@ -518,7 +519,7 @@ test('weekly working periods enforce bounds, ownership and atomic non-overlap', 
         assert.deepEqual(
           (await pool.query(`SELECT * FROM ${table} ORDER BY 1, 2`)).rows,
           table === 'businesses'
-            ? before[index].rows.map((row) => ({ ...row, public_phone: null }))
+            ? before[index].rows.map((row) => ({ ...row, public_phone: null, owner_id: null }))
             : before[index].rows,
         );
         assert.deepEqual(

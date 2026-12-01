@@ -63,6 +63,15 @@ async function withSeedDatabase(check) {
         'utf8',
       ),
     );
+    await pool.query(
+      await readFile(
+        new URL(
+          '../prisma/migrations/20261201000200_add_owner_accounts/migration.sql',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    );
     await check(prisma, pool);
   } finally {
     try {

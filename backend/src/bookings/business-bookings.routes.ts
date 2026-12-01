@@ -17,7 +17,7 @@ export function createBusinessBookingsRouter(
 ): Router {
   const router = Router();
 
-  router.use('/businesses/:businessId/bookings', requireBusinessAccess(access));
+  router.use('/businesses/:businessId/bookings', requireBusinessAccess(database, access));
 
   router.post('/businesses/:businessId/bookings', async (req, res) => {
     const parsed = parseBookingDetails(req.body);

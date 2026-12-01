@@ -6,6 +6,9 @@ A Booksy-style application for booking service appointments.
 
 ## Current features
 
+- Owners register with email and password, create a business, and manage it in
+  their own dashboard. Each business gets a public booking link for guests.
+
 - The public page shows the business name and its public phone when configured.
   Customers are told that the business will call to confirm their request.
 
@@ -169,9 +172,8 @@ for variable substitution; the service's `environment` section selects which
 values enter the container. It does not pass these values to the host Node.js
 process. Set `DATABASE_URL` in `backend/.env` to match the database settings in
 the root `.env`. See [backend setup](backend/README.md) for the connection string
-format. To use the dashboard, configure the same managed business ID and API
-token in both applications and set a separate dashboard password in the
-frontend. See [dashboard setup](frontend/README.md#business-dashboard).
+format. Visit `/business` to create an owner account and set up a business.
+See [dashboard setup](frontend/README.md#business-dashboard).
 
 ## Apply the database schema
 

@@ -14,7 +14,7 @@ export function createBusinessScheduleRouter(
   const router = Router();
   router.get(
     '/businesses/:businessId/schedule',
-    requireBusinessAccess(access),
+    requireBusinessAccess(database, access),
     async (req, res) => {
       const { specialistId } = req.query;
       if (specialistId !== undefined && !isUuid(specialistId)) {
@@ -43,7 +43,7 @@ export function createBusinessScheduleRouter(
   );
   router.put<{ businessId: string; specialistId: string; weekday: string }>(
     '/businesses/:businessId/schedule/:specialistId/:weekday',
-    requireBusinessAccess(access),
+    requireBusinessAccess(database, access),
     async (req, res) => {
       const { businessId, specialistId, weekday } = req.params;
       if (!isUuid(specialistId)) {

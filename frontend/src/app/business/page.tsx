@@ -1,22 +1,52 @@
-import { canViewBusinessDashboard } from '@/lib/business-dashboard-auth';
-import { headers } from 'next/headers';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import styles from './business-bookings.module.css';
-import { BusinessBookings } from './business-bookings';
-import { BusinessSchedule } from './business-schedule';
-import { BusinessServices } from './business-services';
-import { BusinessSpecialists } from './business-specialists';
+import { publicBookingPath } from '@/shared/booking/public-booking-path';
+import { signOutOwner } from './_account/owner.actions';
+import { getOwnerSession } from '@/shared/auth/owner-session';
+import { CreateBusinessForm } from './_account/create-business-form';
+import { OwnerAuthForm } from './_account/owner-auth-form';
+import { BusinessBookings } from './_bookings/business-bookings';
 import { dashboardSections } from './constants/dashboard-sections';
 import { DashboardSection } from './enums/dashboard-section.enum';
+import { BusinessSchedule } from './_schedule/business-schedule';
+import { BusinessServices } from './_services/business-services';
+import { BusinessSpecialists } from './_specialists/business-specialists';
+import styles from './dashboard.module.css';
 import type { BusinessDashboardProps } from './types/business-dashboard.types';
 
 export default async function BusinessDashboard({ searchParams }: BusinessDashboardProps) {
-  if (!canViewBusinessDashboard((await headers()).get('authorization'))) {
-    notFound();
+  const query = await searchParams;
+  const session = await getOwnerSession();
+  if (!session) {
+    const mode = query.mode === 'register' ? 'register' : 'login';
+    return (
+      <main className={styles.dashboard}>
+        <Link className={styles.backLink} href="/">
+          Bookify home
+        </Link>
+        <OwnerAuthForm key={mode} mode={mode} />
+      </main>
+    );
   }
 
-  const query = await searchParams;
+  const { business } = session;
+  if (!business) {
+    return (
+      <main className={styles.dashboard}>
+        <div className={styles.toolbar}>
+          <Link className={styles.backLink} href="/">
+            Bookify home
+          </Link>
+          <form action={signOutOwner}>
+            <button type="submit" className={styles.signOut}>
+              Sign out
+            </button>
+          </form>
+        </div>
+        {query.signOutFailed === '1' && <p role="alert">Could not sign out. Try again.</p>}
+        <CreateBusinessForm />
+      </main>
+    );
+  }
   const section =
     dashboardSections.find(({ value }) => value === query.section)?.value ??
     DashboardSection.Bookings;
@@ -24,7 +54,7 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
   function sectionHref(target: DashboardSection) {
     const params = new URLSearchParams();
     for (const [name, value] of Object.entries(query)) {
-      if (name !== 'section' && typeof value === 'string') {
+      if (name !== 'section' && name !== 'signOutFailed' && typeof value === 'string') {
         params.set(name, value);
       }
     }
@@ -36,9 +66,18 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
 
   return (
     <main className={styles.dashboard}>
-      <Link className={styles.backLink} href="/">
-        Back to booking
-      </Link>
+      <div className={styles.toolbar}>
+        <Link className={styles.backLink} href={publicBookingPath(business.id)}>
+          Public booking page
+        </Link>
+        <form action={signOutOwner}>
+          <button type="submit" className={styles.signOut}>
+            Sign out
+          </button>
+        </form>
+      </div>
+      {query.signOutFailed === '1' && <p role="alert">Could not sign out. Try again.</p>}
+      <h1>{business.name}</h1>
       <nav className={styles.dashboardNav} aria-label="Business dashboard">
         {dashboardSections.map(({ label, value }) => (
           <Link

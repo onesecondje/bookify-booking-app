@@ -43,7 +43,7 @@ export function createServicesRouter(
 
   router.get(
     '/businesses/:businessId/manage/services',
-    requireBusinessAccess(access),
+    requireBusinessAccess(database, access),
     async (req, res) => {
       const services = await findManagedBusinessServices(
         database,
@@ -61,7 +61,7 @@ export function createServicesRouter(
 
   router.post(
     '/businesses/:businessId/manage/services',
-    requireBusinessAccess(access),
+    requireBusinessAccess(database, access),
     async (req, res) => {
       const data = parseServiceCreation(req.body);
       if (!data) {
@@ -93,7 +93,7 @@ export function createServicesRouter(
 
   router.put<{ businessId: string; serviceId: string }>(
     '/businesses/:businessId/manage/services/:serviceId',
-    requireBusinessAccess(access),
+    requireBusinessAccess(database, access),
     async (req, res) => {
       const { businessId, serviceId } = req.params;
       if (!isUuid(serviceId)) {

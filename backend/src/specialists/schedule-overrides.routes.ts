@@ -22,7 +22,7 @@ export function createScheduleOverridesRouter(
   for (const method of ['get', 'put', 'delete'] as const) {
     router[method]<{ businessId: string; specialistId: string; date: string }>(
       path,
-      requireBusinessAccess(access),
+      requireBusinessAccess(database, access),
       async (req, res) => {
         const { businessId, specialistId, date } = req.params;
         if (!isUuid(specialistId)) {

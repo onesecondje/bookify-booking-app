@@ -41,6 +41,15 @@ test('GET business services HTTP contract', async (t) => {
         'utf8',
       ),
     );
+    await pool.query(
+      await readFile(
+        new URL(
+          '../prisma/migrations/20261201000200_add_owner_accounts/migration.sql',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    );
     const origin = `http://127.0.0.1:${server.address().port}`;
     const business = await prisma.business.create({
       data: { name: 'Studio', timeZone: 'Europe/Warsaw', publicPhone: '+12025550123' },

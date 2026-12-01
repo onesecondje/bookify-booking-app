@@ -49,6 +49,7 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       '20261127000100_index_business_booking_list',
       '20261130000100_add_schedule_overrides',
       '20261201000100_add_business_public_phone',
+      '20261201000200_add_owner_accounts',
     ]) {
       await pool.query(
         await readFile(
@@ -100,6 +101,93 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       ],
     });
     const origin = `http://127.0.0.1:${server.address().port}`;
+    await t.test(
+      'owner sessions isolate business management and are revoked on sign-out',
+      async () => {
+        const ownerRequest = (path, method, body, sessionToken) =>
+          globalThis.fetch(`${origin}/api/${path}`, {
+            method,
+            headers: {
+              ...(body && { 'Content-Type': 'application/json' }),
+              ...(sessionToken && { Authorization: `Bearer ${sessionToken}` }),
+            },
+            body: body && JSON.stringify(body),
+          });
+        const credentials = { email: 'owner-a@example.test', password: 'Local test password' };
+        const registration = await ownerRequest('owners/register', 'POST', credentials);
+        assert.equal(registration.status, 201);
+        const { token: ownerA } = await registration.json();
+        const secondRegistration = await ownerRequest('owners/register', 'POST', {
+          ...credentials,
+          email: 'owner-b@example.test',
+        });
+        assert.equal(secondRegistration.status, 201);
+        const { token: ownerB } = await secondRegistration.json();
+        assert.equal(
+          (
+            await ownerRequest('owners/register', 'POST', {
+              ...credentials,
+              email: 'OWNER-A@example.test',
+            })
+          ).status,
+          409,
+        );
+        assert.equal(
+          (
+            await ownerRequest('owners/login', 'POST', {
+              ...credentials,
+              password: 'Incorrect password',
+            })
+          ).status,
+          401,
+        );
+        const signIn = await ownerRequest('owners/login', 'POST', credentials);
+        assert.equal(signIn.status, 200);
+        const { token: signedIn } = await signIn.json();
+
+        const profile = { name: 'Owner A Studio', timeZone: 'Europe/Warsaw' };
+        assert.equal((await ownerRequest('owners/business', 'POST', profile)).status, 401);
+        const setup = await ownerRequest('owners/business', 'POST', profile, ownerA);
+        assert.equal(setup.status, 201);
+        const { business: ownedBusiness } = await setup.json();
+        assert.equal((await ownerRequest('owners/business', 'POST', profile, ownerA)).status, 409);
+
+        const setupB = await ownerRequest(
+          'owners/business',
+          'POST',
+          {
+            ...profile,
+            name: 'Owner B Studio',
+          },
+          ownerB,
+        );
+        assert.equal(setupB.status, 201);
+        const { business: otherOwnedBusiness } = await setupB.json();
+        const session = await ownerRequest('owners/session', 'GET', undefined, signedIn);
+        assert.deepEqual(await session.json(), { business: ownedBusiness });
+        const specialistsPath = (id) => `businesses/${id}/manage/specialists`;
+        const ownedPath = specialistsPath(ownedBusiness.id);
+        const foreignPath = specialistsPath(otherOwnedBusiness.id);
+        assert.equal((await ownerRequest(ownedPath, 'GET', undefined, signedIn)).status, 200);
+        assert.equal((await ownerRequest(foreignPath, 'GET', undefined, signedIn)).status, 403);
+        assert.equal(
+          (await ownerRequest(foreignPath, 'POST', { name: 'Specialist' }, signedIn)).status,
+          403,
+        );
+        assert.equal(
+          (await ownerRequest(ownedPath, 'POST', { name: 'Specialist' }, signedIn)).status,
+          201,
+        );
+        assert.equal((await ownerRequest(`businesses/${ownedBusiness.id}`, 'GET')).status, 200);
+
+        assert.equal(
+          (await ownerRequest('owners/session', 'DELETE', undefined, signedIn)).status,
+          204,
+        );
+        assert.equal((await ownerRequest(ownedPath, 'GET', undefined, signedIn)).status, 401);
+        assert.equal((await ownerRequest(ownedPath, 'GET', undefined, ownerA)).status, 200);
+      },
+    );
     const request = (businessId = business.id, serviceId = service.id, query = '') =>
       globalThis.fetch(
         `${origin}/api/businesses/${businessId}/services/${serviceId}/specialists${query}`,

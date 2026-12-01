@@ -17,7 +17,7 @@ export function createBusinessSpecialistsRouter(
 ): Router {
   const router = Router();
   const path = '/businesses/:businessId/manage/specialists';
-  router.use(path, requireBusinessAccess(access));
+  router.use(path, requireBusinessAccess(database, access));
 
   router.get(path, async (req, res) => {
     const specialists = await findManagedBusinessSpecialists(

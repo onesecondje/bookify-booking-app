@@ -1,0 +1,56 @@
+.card {
+  width: min(100%, 30rem);
+  margin: 2rem auto;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: #fff;
+  border: 1px solid #dce5e1;
+  border-radius: 1rem;
+  color: #17352b;
+}
+
+.card h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+}
+
+.card a {
+  color: #14604b;
+  text-decoration: underline;
+}
+
+.form,
+.form label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.form {
+  gap: 1rem;
+}
+
+.form input {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #80968e;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.form button {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #14604b;
+  border-radius: 0.5rem;
+  background: #14604b;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.card [role='alert'] {
+  color: #912b26;
+}

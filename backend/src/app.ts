@@ -8,6 +8,7 @@ import { createBusinessProfileRouter } from './businesses/business-profile.route
 import type { Express } from 'express';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFound } from './middleware/not-found.js';
+import { createOwnerRouter } from './owners/owner.routes.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { createServicesRouter } from './services/services.routes.js';
 import { createSpecialistsRouter } from './specialists/specialists.routes.js';
@@ -30,6 +31,7 @@ export function createApp(
   });
 
   app.use('/api', createBusinessProfileRouter(database));
+  app.use('/api', createOwnerRouter(database));
   app.use('/api', createServicesRouter(database, businessBookingAccess));
   app.use('/api', createSpecialistsRouter(database));
   app.use('/api', createBusinessSpecialistsRouter(database, businessBookingAccess));

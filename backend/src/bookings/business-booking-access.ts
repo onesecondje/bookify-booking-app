@@ -1,6 +1,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { ApiErrorCode } from '../enums/api-error-code.enum.js';
+import type { PrismaClient } from '../generated/prisma/client.js';
+import { findOwnerSession } from '../owners/owner-sessions.js';
 import { isUuid } from '../validation/uuid.js';
 import type { BusinessBookingAccess } from './types/business-booking-access.types.js';
 
@@ -27,11 +29,15 @@ export function matchesBusinessToken(header: string | undefined, token: string):
 }
 
 export function requireBusinessAccess(
+  database: PrismaClient,
   access?: BusinessBookingAccess,
 ): RequestHandler<{ businessId: string }> {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
-    if (!access || !matchesBusinessToken(req.get('Authorization'), access.token)) {
+    const authorization = req.get('Authorization');
+    const session = await findOwnerSession(database, authorization);
+    const legacy = access && matchesBusinessToken(authorization, access.token) ? access : undefined;
+    if (!session && !legacy) {
       res
         .set('WWW-Authenticate', 'Bearer')
         .status(401)
@@ -40,7 +46,8 @@ export function requireBusinessAccess(
         });
       return;
     }
-    if (req.params.businessId.toLowerCase() !== access.businessId) {
+    const businessId = session ? session.owner.business?.id : legacy?.businessId;
+    if (req.params.businessId.toLowerCase() !== businessId) {
       res.status(403).json({
         error: { code: ApiErrorCode.Forbidden, message: 'Access to this business is forbidden.' },
       });

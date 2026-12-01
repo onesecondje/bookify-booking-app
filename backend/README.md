@@ -443,16 +443,28 @@ still being confirmed, upcoming, and at its expected start. PostgreSQL rejects
 overlaps with other active bookings in the same statement so the old interval
 remains reserved on conflict.
 
+### Owner accounts and sessions
+
+- `POST /api/owners/register` and `POST /api/owners/login` take
+  `{ email, password }` and issue a session token with a seven-day expiry.
+  Email is normalized to lowercase and passwords are stored as salted scrypt hashes.
+- `GET /api/owners/session` returns the signed-in owner's business summary or
+  `{ business: null }`. `DELETE /api/owners/session` revokes that token.
+- `POST /api/owners/business` takes `{ name, timeZone }` and creates the
+  owner's business. A second business for the same owner returns `409`.
+
+Pass the session token as `Authorization: Bearer <token>` for session operations,
+business creation, and management routes. Express verifies the token's expiry
+and checks business ownership. The database stores a hash of the token.
+
 ### List and manage bookings
 
 `GET /api/businesses/:businessId/bookings` requires an
-`Authorization: Bearer <token>` header. Set `BOOKIFY_MANAGED_BUSINESS_ID` and
-`BOOKIFY_BUSINESS_BOOKINGS_TOKEN` in the backend environment to configure one
-business for the pilot. Generate a dedicated secret with
-`node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
-Keep it server-side and use HTTPS outside local development. With both settings
-empty, the endpoint denies access. Missing or invalid credentials return `401`.
-A valid token used with another business ID returns `403`.
+`Authorization: Bearer <token>` header. Use an owner session token. Existing
+API callers can still use the optional legacy business token configured by
+`BOOKIFY_MANAGED_BUSINESS_ID` and `BOOKIFY_BUSINESS_BOOKINGS_TOKEN`. Missing or
+invalid credentials return `401`. A valid token used with another business ID
+returns `403`.
 
 The response is `200 { timeZone, asOf, bookings: [...], nextCursor }`.
 `timeZone` is the stored business time zone and `asOf` is the UTC instant used

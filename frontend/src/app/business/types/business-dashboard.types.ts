@@ -1,4 +1,6 @@
 export interface BusinessDashboardQuery {
+  mode?: string | string[];
+  signOutFailed?: string | string[];
   section?: string | string[];
   specialistId?: string | string[];
   bookingSpecialistId?: string | string[];

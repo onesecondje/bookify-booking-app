@@ -17,7 +17,7 @@ export function createRescheduleBookingRouter(
   const path = '/businesses/:businessId/bookings/:bookingId/reschedule';
   router.all<{ businessId: string; bookingId: string }>(
     path,
-    requireBusinessAccess(access),
+    requireBusinessAccess(database, access),
     async (req, res, next) => {
       const write = req.method === 'PATCH';
       if (!write && req.method !== 'GET') {

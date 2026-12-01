@@ -5,6 +5,36 @@ a public service catalogue from the Express API. Users can select a service thro
 the URL, choose an active assigned specialist, select a date and slot, and confirm
 an appointment.
 
+## Source structure
+
+```text
+src/
+  app/
+    (booking)/                  Public home and business booking pages with a shared layout
+      _booking/                 Guest booking forms, catalogue loaders, and styles
+    business/
+      page.tsx                  Dashboard, sign-in, and onboarding entry point
+      _account/                 Owner sign-in and business creation
+      _bookings/                Booking list, status updates, and rescheduling
+      _services/                Services and specialist assignments
+      _specialists/             Specialist management
+      _schedule/                Weekly hours and date overrides
+  shared/                       Cross-route booking code, catalogue contracts, auth, and UI
+```
+
+Start with the page for the URL you are changing. This follows the
+[Next.js colocation approach](https://nextjs.org/docs/app/getting-started/project-structure#split-project-files-by-feature-or-route).
+The `(booking)` route group gives `/` and `/book/[businessId]` a common layout
+while preserving their URLs. Folders prefixed with `_` hold private
+implementation files and are excluded from routing.
+
+Keep related components, `*.actions.ts` Server Actions, `*.api.ts` requests,
+and `*.schema.ts` response parsers in the same section. Place named contracts,
+status enums, and lookup tables in that section's `types/`, `enums/`, and
+`constants/` directories as needed. Use relative imports within a route area
+and `@/shared/` for code reused across the application, such as availability
+requests used by both guest and staff booking.
+
 ## Local development
 
 Use Node.js 24 or newer and pnpm (10.29.1 was used for the current lockfile).
@@ -47,13 +77,13 @@ only correct when both processes run on the same host/network namespace.
 ## Data flow and states
 
 The browser requests the home page from Next.js. Its async Services Server
-Component calls getBusinessServices in src/lib/services.ts, which fetches
-GET /api/businesses/:businessId/services from Express. Express owns Prisma queries
+Component calls `getBusinessServices` in [services.api.ts](<src/app/(booking)/_booking/services.api.ts>),
+which fetches `GET /api/businesses/:businessId/services` from Express. Express owns Prisma queries
 and business rules; Next.js does not connect to PostgreSQL.
 
-The data module delegates server environment validation to src/lib/config.ts and
-response parsing to src/lib/services.schema.ts, with types in
-src/lib/types/services.types.ts. Configuration is read inside
+The data module delegates catalogue configuration to [catalogue-config.ts](src/shared/booking/catalogue-config.ts)
+and response parsing to [services.schema.ts](src/shared/catalogue/services.schema.ts),
+with types in [services.types.ts](src/shared/catalogue/types/services.types.ts). Configuration is read inside
 the request function, so invalid settings still produce the catalogue error state.
 No generic HTTP client is introduced.
 
@@ -78,18 +108,18 @@ the system font stack avoids external font downloads during builds.
 
 ## Specialist data loading
 
-`src/lib/specialists.ts` provides the server-only `getServiceSpecialists(serviceId)`
+[specialists.api.ts](<src/app/(booking)/_booking/specialists.api.ts>) provides the server-only `getServiceSpecialists(serviceId)`
 loader for the configured business. It validates the service UUID before fetching
 the public specialists endpoint, reuses the catalogue configuration, disables
 caching, and applies a five-second timeout.
 
-`src/lib/specialists.schema.ts` validates responses from unknown JSON and retains
+[specialists.schema.ts](src/shared/catalogue/specialists.schema.ts) validates responses from unknown JSON and retains
 only specialist IDs and names. Empty lists are successful results. Validated API
 404 codes distinguish missing businesses from missing/inactive services; unexpected
 404 bodies, invalid JSON, other HTTP errors, configuration errors and network failures
 produce an unavailable result without logging response details.
 
-Loader outcomes use the frontend-local `SpecialistsLoadStatus` enum in `src/enums`.
+Loader outcomes use [SpecialistsLoadStatus](src/shared/catalogue/enums/specialists-load-status.enum.ts).
 Backend modules are not imported into the frontend.
 
 ## Service selection
@@ -105,7 +135,7 @@ to the current active catalogue before loading specialists. Repeated parameters,
 empty/malformed UUIDs and missing/inactive services show explicit selection states.
 Uppercase UUIDs are accepted. Clear selection returns to `/`.
 
-`src/app/specialists.tsx` loads and displays specialists in a nested Suspense boundary
+[The specialists component](<src/app/(booking)/_booking/specialists.tsx>) loads and displays specialists in a nested Suspense boundary
 keyed by service ID. Loading, empty, missing-business, unavailable-service and failure
 states are handled. The retry GET form retains the selected service ID. No browser
 fetch to Express or global client state is introduced.
@@ -128,8 +158,8 @@ Once the selected specialist matches the active assignment, the date form adds a
 specialist IDs and clears the previous time. Changing the service or specialist
 clears the date and time. A missing or invalid date does not call the availability API.
 
-`src/app/appointment-selection.tsx` renders the date form and a Suspense boundary.
-`src/app/availability-slots.tsx` loads schedule slots using the server-only
+[The appointment selection component](<src/app/(booking)/_booking/appointment-selection.tsx>) renders the date form and a Suspense boundary.
+[The availability slots component](<src/app/(booking)/_booking/availability-slots.tsx>) loads schedule slots using the server-only
 `getSpecialistAvailability` loader. Slot links add the UTC `startsAt`
 to the URL. The server highlights a time only when the start matches a slot in the
 fresh response. An expired or invalid selection can be replaced. Retrying a temporary
@@ -166,14 +196,17 @@ booking during the write.
 
 ## Business dashboard
 
-Visit `/business` and sign in through the browser prompt as `business`.
-Set `BOOKIFY_DASHBOARD_PASSWORD` to a separate random password with at least
-32 characters in the Next.js server environment. Use HTTPS outside local
-development. This pilot uses a shared business login.
+Visit `/business`, select **Create an owner account**, and register with email
+and a password of at least 12 characters. Create a business with its name and
+time zone. Each account can create one business. The dashboard links to
+`/book/<business-id>`, where customers can book as guests.
+The existing demo business is still available at `/`. Businesses created
+before owner accounts were introduced remain unassigned to accounts.
 
-Set `BOOKIFY_MANAGED_BUSINESS_ID` and `BOOKIFY_BUSINESS_BOOKINGS_TOKEN` on both
-servers. Next.js uses the API token only for its server-to-server request to
-Express. Use the dashboard navigation to switch between **Bookings**,
+Next.js stores the session in an HTTP-only cookie and sends the session token
+to Express when making dashboard requests. Use HTTPS outside local development.
+Select **Sign out** to revoke the current session.
+Use the dashboard navigation to switch between **Bookings**,
 **Services**, **Specialists**, and **Schedule**. **Bookings** is the default section. The URL
 stores the active section and preserves booking filters and schedule selections
 when switching sections.
