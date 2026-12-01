@@ -1,5 +1,6 @@
 'use client';
 
+import { ModalDialog } from '@/components/modal-dialog';
 import { useActionState, useState } from 'react';
 import styles from './business-bookings.module.css';
 import { saveSpecialistName } from './business-specialists.actions';
@@ -18,32 +19,40 @@ export function SpecialistForm({ specialist }: SpecialistFormProps) {
     null,
   );
 
+  const form = (
+    <form className={specialist ? undefined : styles.createForm} action={action}>
+      {!specialist && (
+        <p>Assign services and set working hours to make the new specialist bookable.</p>
+      )}
+      <fieldset disabled={pending}>
+        <label>
+          Name
+          <input
+            name="name"
+            maxLength={100}
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <button type="submit">{specialist ? 'Save name' : 'Add specialist'}</button>
+      </fieldset>
+      {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
+    </form>
+  );
+
+  if (!specialist) {
+    return (
+      <div className={styles.createEntry}>
+        <ModalDialog title="Add specialist">{form}</ModalDialog>
+      </div>
+    );
+  }
+
   return (
-    <details
-      className={
-        specialist ? styles.serviceEditor : `${styles.serviceEditor} ${styles.serviceCreate}`
-      }
-    >
-      <summary>{specialist ? `Edit ${specialist.name}` : 'Add specialist'}</summary>
-      <form action={action}>
-        {!specialist && (
-          <p>Assign services and set working hours to make the new specialist bookable.</p>
-        )}
-        <fieldset disabled={pending}>
-          <label>
-            Name
-            <input
-              name="name"
-              maxLength={100}
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </label>
-          <button type="submit">{specialist ? 'Save name' : 'Add specialist'}</button>
-        </fieldset>
-        {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
-      </form>
+    <details className={styles.serviceEditor}>
+      <summary>Edit {specialist.name}</summary>
+      {form}
     </details>
   );
 }

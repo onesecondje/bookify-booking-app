@@ -219,12 +219,13 @@ checkboxes to remove assignments. Clearing all checkboxes leaves the service
 without specialists for new bookings. Existing bookings keep their specialist
 and stored start and end times. The dashboard displays the current service name.
 
-Expand **Add service**, enter a name and duration, and choose one or more
-active specialists. The new service is active and appears in the public
+Select **Add service** to open the form in a dialog. Enter a name and duration,
+and choose one or more active specialists. The new service is active and appears in the public
 catalogue. Guests can choose its assigned specialists and book any available
 slot that fits the service duration.
 
-In **Specialists**, select **Add specialist** to create an active specialist.
+In **Specialists**, select **Add specialist** to open the creation dialog.
+New specialists are active.
 Assign services under **Services** and set working hours under **Schedule**
 before clients can book them. Use **Edit** to change the name or **Deactivate**
 to close new public bookings. Existing bookings, schedules, and service

@@ -365,40 +365,39 @@
 }
 
 .serviceEditor fieldset,
-.serviceEditor label {
+.serviceEditor label,
+.createForm fieldset,
+.createForm label {
   display: grid;
   min-width: 0;
   justify-items: start;
   gap: 0.5rem;
 }
 
-.serviceEditor fieldset {
+.serviceEditor fieldset,
+.createForm fieldset {
   margin-top: 0.5rem;
   padding: 0.65rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
 }
 
-.serviceEditor legend {
+.serviceEditor legend,
+.createForm legend {
   padding-inline: 0.25rem;
   color: var(--muted);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
-.serviceCreate {
+.createEntry {
   margin-bottom: 1rem;
 }
 
-.serviceCreate summary {
-  padding: 0.45rem 0.75rem;
-  background: var(--accent);
-  color: #fff;
-}
-
-.serviceCreate[open] summary,
-.serviceCreate summary:hover {
-  background: var(--accent-hover);
+.createForm > fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .specialistChoices label {

@@ -1,5 +1,6 @@
 'use client';
 
+import { ModalDialog } from '@/components/modal-dialog';
 import { useActionState, useState } from 'react';
 import styles from './business-bookings.module.css';
 import { createService } from './business-services.actions';
@@ -24,46 +25,46 @@ export function ServiceCreateForm({ specialists }: ServiceCreateFormProps) {
   );
 
   return (
-    <details className={`${styles.serviceEditor} ${styles.serviceCreate}`}>
-      <summary>Add service</summary>
-      <form action={action}>
-        <fieldset disabled={pending}>
-          <legend>New service</legend>
-          <label>
-            Name
-            <input
-              name="name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
+    <div className={styles.createEntry}>
+      <ModalDialog title="Add service">
+        <form className={styles.createForm} action={action}>
+          <fieldset disabled={pending}>
+            <label>
+              Name
+              <input
+                name="name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Duration (minutes)
+              <input
+                name="durationMinutes"
+                type="number"
+                min="1"
+                max="2147483647"
+                step="1"
+                value={duration}
+                onChange={(event) => setDuration(event.target.value)}
+                required
+              />
+            </label>
+            <ServiceSpecialistChoices
+              specialists={specialists}
+              selectedIds={specialistIds}
+              onToggle={(id, checked) =>
+                setSpecialistIds((previous) =>
+                  checked ? [...previous, id] : previous.filter((selected) => selected !== id),
+                )
+              }
             />
-          </label>
-          <label>
-            Duration (minutes)
-            <input
-              name="durationMinutes"
-              type="number"
-              min="1"
-              max="2147483647"
-              step="1"
-              value={duration}
-              onChange={(event) => setDuration(event.target.value)}
-              required
-            />
-          </label>
-          <ServiceSpecialistChoices
-            specialists={specialists}
-            selectedIds={specialistIds}
-            onToggle={(id, checked) =>
-              setSpecialistIds((previous) =>
-                checked ? [...previous, id] : previous.filter((selected) => selected !== id),
-              )
-            }
-          />
-          <button type="submit">{pending ? 'Creating…' : 'Create service'}</button>
-        </fieldset>
-        {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
-      </form>
-    </details>
+            <button type="submit">{pending ? 'Creating…' : 'Create service'}</button>
+          </fieldset>
+          {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
+        </form>
+      </ModalDialog>
+    </div>
   );
 }
