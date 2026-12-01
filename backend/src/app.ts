@@ -19,6 +19,7 @@ import { createScheduleOverridesRouter } from './specialists/schedule-overrides.
 export function createApp(
   database: PrismaClient,
   businessBookingAccess?: BusinessBookingAccess,
+  publicBookingClock?: () => number,
 ): Express {
   const app: Express = express();
 
@@ -33,7 +34,7 @@ export function createApp(
   app.use('/api', createSpecialistsRouter(database));
   app.use('/api', createBusinessSpecialistsRouter(database, businessBookingAccess));
   app.use('/api', createAvailabilityRouter(database));
-  app.use('/api', createBookingsRouter(database));
+  app.use('/api', createBookingsRouter(database, publicBookingClock));
   app.use('/api', createRescheduleBookingRouter(database, businessBookingAccess));
   app.use('/api', createBusinessBookingsRouter(database, businessBookingAccess));
   app.use('/api', createBusinessScheduleRouter(database, businessBookingAccess));

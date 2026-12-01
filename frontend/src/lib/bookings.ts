@@ -49,6 +49,13 @@ async function submitBooking(
     if (response.status === 409) {
       return { status: BookingConfirmationStatus.Conflict };
     }
+    if (!managed && response.status === 429) {
+      const retryAfter = Number(response.headers.get('Retry-After'));
+      return {
+        status: BookingConfirmationStatus.RateLimited,
+        retryAfterSeconds: Number.isSafeInteger(retryAfter) && retryAfter > 0 ? retryAfter : null,
+      };
+    }
     if (response.status === 400) {
       const field = parseBookingContactError(await response.json());
       if (field) {

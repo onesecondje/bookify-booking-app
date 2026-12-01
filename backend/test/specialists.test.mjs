@@ -29,7 +29,13 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
   });
   const managedBusinessId = randomUUID();
   const token = randomUUID().replaceAll('-', '');
-  const server = createApp(prisma, { businessId: managedBusinessId, token }).listen(0, '127.0.0.1');
+  // Keep the booking-rule scenarios independent of the public traffic quota.
+  let quotaTime = 0;
+  const server = createApp(
+    prisma,
+    { businessId: managedBusinessId, token },
+    () => (quotaTime += 15 * 60_000),
+  ).listen(0, '127.0.0.1');
   try {
     await once(server, 'listening');
     await admin.query(`CREATE SCHEMA "${schema}"`);

@@ -78,6 +78,50 @@ test('GET business services HTTP contract', async (t) => {
     const request = (id, query = '') =>
       globalThis.fetch(`${origin}/api/businesses/${id}/services${query}`);
 
+    await t.test('rejects repeated public requests before bookable-slot checks', async () => {
+      let availabilityReads = 0;
+      const limitedApp = createApp({
+        business: {
+          findUnique: async () => {
+            availabilityReads++;
+            return null;
+          },
+        },
+      }).listen(0, '127.0.0.1');
+      try {
+        await once(limitedApp, 'listening');
+        const submit = (phone) =>
+          globalThis.fetch(
+            `http://127.0.0.1:${limitedApp.address().port}/api/businesses/${business.id}/services/${randomUUID()}/specialists/${randomUUID()}/bookings`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                date: '2099-01-06',
+                startsAt: '2099-01-06T08:00:00Z',
+                customerName: 'Test Client',
+                customerPhone: phone,
+              }),
+            },
+          );
+        const attempts = await Promise.all(
+          ['+1 (202) 555-0123', '12025550123', '+12025550123', '+12025550123', '+12025550123'].map(
+            submit,
+          ),
+        );
+        assert.deepEqual(attempts.map(({ status }) => status).sort(), [404, 404, 404, 404, 429]);
+        assert.equal(availabilityReads, 4);
+        const limited = attempts.find(({ status }) => status === 429);
+        assert.ok(Number(limited.headers.get('retry-after')) > 0);
+        assert.equal(limited.headers.get('cache-control'), 'no-store');
+        assert.equal((await limited.json()).error.code, 'BOOKING_RATE_LIMITED');
+      } finally {
+        await new Promise((resolve, reject) =>
+          limitedApp.close((error) => (error ? reject(error) : resolve())),
+        );
+      }
+    });
+
     await t.test('exposes only the selected business name and optional public phone', async () => {
       const profile = (id) => globalThis.fetch(`${origin}/api/businesses/${id}`);
       for (const [id, info] of [

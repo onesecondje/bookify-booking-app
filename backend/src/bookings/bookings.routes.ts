@@ -1,12 +1,15 @@
 import { Router } from 'express';
 import { availabilityIdErrors } from '../availability/constants/availability.constants.js';
+import { ApiErrorCode } from '../enums/api-error-code.enum.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { isUuid } from '../validation/uuid.js';
 import { parseBookingDetails } from './booking-request.schema.js';
 import { createBooking } from './bookings.service.js';
+import { createPublicBookingRateLimit } from './public-booking-rate-limit.js';
 
-export function createBookingsRouter(database: PrismaClient): Router {
+export function createBookingsRouter(database: PrismaClient, clock?: () => number): Router {
   const router = Router();
+  const consumeAttempt = createPublicBookingRateLimit(clock);
 
   router.post(
     '/businesses/:businessId/services/:serviceId/specialists/:specialistId/bookings',
@@ -22,6 +25,21 @@ export function createBookingsRouter(database: PrismaClient): Router {
       const parsed = parseBookingDetails(req.body);
       if (parsed.error) {
         res.status(400).json({ error: parsed.error });
+        return;
+      }
+
+      const retryAfter = consumeAttempt(businessId, parsed.details.customerPhone);
+      if (retryAfter !== null) {
+        res
+          .set('Retry-After', String(retryAfter))
+          .set('Cache-Control', 'no-store')
+          .status(429)
+          .json({
+            error: {
+              code: ApiErrorCode.BookingRateLimited,
+              message: 'Too many booking requests. Try again later.',
+            },
+          });
         return;
       }
 

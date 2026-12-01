@@ -20,6 +20,7 @@ export enum ApiErrorCode {
   InvalidCustomerPhone = 'INVALID_CUSTOMER_PHONE',
   SlotUnavailable = 'SLOT_UNAVAILABLE',
   BookingConflict = 'BOOKING_CONFLICT',
+  BookingRateLimited = 'BOOKING_RATE_LIMITED',
   BusinessNotFound = 'BUSINESS_NOT_FOUND',
   ServiceNotFound = 'SERVICE_NOT_FOUND',
   SpecialistNotFound = 'SPECIALIST_NOT_FOUND',

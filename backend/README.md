@@ -369,6 +369,20 @@ See the [booking migration notes](prisma/migrations/README.md#bookings) for the 
 
 ## Create a booking
 
+The public booking endpoint allows up to four valid submissions per normalized
+phone number and business within a rolling 15-minute window. A separate cap of
+40 submissions per Express process per 15 minutes limits repeated submissions
+that rotate phone numbers or business IDs. Attempts count after input validation
+and before checking availability, including attempts against an unavailable slot.
+Excess requests receive `429 BOOKING_RATE_LIMITED` with `Retry-After` in seconds.
+The authenticated staff booking endpoint has a separate path and is unaffected
+by the public quota.
+
+The limiter is in memory and resets on process restart. The pilot runs one
+Express process. For multiple processes, use shared counters or enforce the
+quota at a shared ingress. The quota slows abuse and does not verify ownership
+of a phone number.
+
 `POST /api/businesses/:businessId/services/:serviceId/specialists/:specialistId/bookings`
 accepts a JSON object with `date` (a `YYYY-MM-DD` business calendar day),
 `startsAt` (a UTC timestamp ending in `Z`), and the required strings

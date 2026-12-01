@@ -141,6 +141,9 @@ the business time zone. Slots reflect the working schedule and active bookings.
 
 ## Booking requests
 
+When the public submission limit is reached, the form keeps the entered
+contact details and shows when the customer can try again.
+
 The public page shows the selected business's name and a clickable phone number
 when configured. The contact form and receipt explain that staff will call the
 customer's number to confirm the request. Staff make the callback after reviewing

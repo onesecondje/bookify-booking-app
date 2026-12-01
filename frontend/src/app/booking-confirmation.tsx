@@ -86,6 +86,14 @@ export function BookingConfirmation({ selection, timeLabel, timeZone }: BookingC
           We couldn’t verify your booking. Refresh available times before trying again.
         </p>
       )}
+      {state.status === BookingConfirmationStatus.RateLimited && (
+        <p role="status">
+          Too many booking requests.{' '}
+          {state.retryAfterSeconds === null
+            ? 'Please try again later.'
+            : `Please try again in about ${Math.ceil(state.retryAfterSeconds / 60)} min.`}
+        </p>
+      )}
     </form>
   );
 }
