@@ -1,20 +1,15 @@
+@reference "../../globals.css";
+
 .page {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  background: #f8f9f6;
-  color: #20332b;
-  font-family: Arial, Helvetica, sans-serif;
+  @apply min-h-dvh flex flex-col bg-body text-primary;
+  font-family: var(--font-family-body);
 }
 
 .header {
-  width: 100%;
+  @apply w-full;
   padding: 25px max(24px, calc((100% - 1040px) / 2));
-  border-bottom: 1px solid #dce3da;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+  border-bottom: 1px solid var(--color-border);
+  @apply flex items-center justify-between gap-6;
 }
 
 .brand {
@@ -23,70 +18,58 @@
   letter-spacing: -1.6px;
 }
 .brand span {
-  color: #5e7953;
+  @apply text-secondary;
 }
 .dashboardLink {
-  color: #5f6e62;
+  @apply text-secondary;
   font-size: 13px;
-  text-decoration: underline;
+  @apply underline;
 }
 .main {
   width: min(100%, 896px);
   margin: 0 auto;
   padding: 72px 24px 88px;
-  flex: 1;
+  @apply flex-1;
 }
 .intro {
   max-width: 660px;
   margin-bottom: 54px;
 }
-.eyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.8px;
-  text-transform: uppercase;
-  color: #526c49;
-  margin-bottom: 18px;
-}
 .intro h1 {
   font-size: clamp(36px, 6vw, 58px);
   line-height: 1.1;
-  font-weight: 600;
+  @apply font-semibold;
   letter-spacing: -2.3px;
   text-wrap: balance;
 }
 .description {
   font-size: 17px;
   line-height: 1.7;
-  color: #5f6e62;
+  @apply text-secondary;
   margin-top: 20px;
 }
 .businessContact {
   margin-top: 1rem;
-  color: #355a3f;
-  font-weight: 600;
+  @apply text-primary font-semibold;
 }
 .businessContact a {
-  text-decoration: underline;
+  @apply underline;
   text-underline-offset: 0.2em;
 }
 .sectionHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  @apply flex items-center justify-between flex-wrap;
   gap: 12px;
   padding-bottom: 18px;
-  border-bottom: 1px solid #dce3da;
+  border-bottom: 1px solid var(--color-border);
 }
 .sectionHeading h2 {
   font-size: 23px;
-  font-weight: 600;
+  @apply font-semibold;
   letter-spacing: -0.5px;
 }
 .sectionHeading span,
 .count {
-  color: #5f6e62;
+  @apply text-secondary;
   font-size: 13px;
 }
 .count {
@@ -94,50 +77,47 @@
 }
 .list {
   list-style: none;
-  display: grid;
+  @apply grid;
   gap: 12px;
 }
 .service {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  @apply flex justify-between items-center;
   gap: 20px;
   padding: 26px 28px;
-  background: #fff;
-  border: 1px solid #dce3da;
+  @apply bg-surface;
+  border: 1px solid var(--color-border);
   border-radius: 14px;
-  flex-wrap: wrap;
+  @apply flex-wrap;
 }
 a.service:hover {
-  border-color: #62824f;
+  border-color: var(--color-border-emphasized);
 }
 .selectedService {
-  border-color: #294a37;
-  box-shadow: inset 0 0 0 1px #294a37;
-  background: #f0f4ec;
+  border-color: var(--color-text-primary);
+  box-shadow: inset 0 0 0 1px var(--color-text-primary);
+  background: var(--color-background-muted);
 }
 .selectionLabel {
   font-size: 13px;
-  font-weight: 600;
-  color: #294a37;
+  @apply font-semibold text-primary;
 }
 .specialists {
   margin-top: 40px;
 }
 .sectionHeading a {
   font-size: 14px;
-  text-decoration: underline;
+  @apply underline;
 }
 .service h3 {
   font-size: 18px;
-  font-weight: 600;
+  @apply font-semibold;
   overflow-wrap: anywhere;
 }
 .service p {
-  color: #52654e;
+  @apply text-secondary;
   font-size: 14px;
-  white-space: nowrap;
-  background: #f0f4ec;
+  @apply whitespace-nowrap;
+  background: var(--color-background-muted);
   padding: 9px 13px;
   border-radius: 24px;
 }
@@ -148,128 +128,104 @@ a.service:hover {
 .state {
   margin-top: 20px;
   padding: 32px;
-  background: #fff;
-  border: 1px solid #dce3da;
+  @apply bg-surface;
+  border: 1px solid var(--color-border);
   border-radius: 14px;
   line-height: 1.7;
 }
 .state h3 {
   font-size: 18px;
-  font-weight: 600;
+  @apply font-semibold;
   margin-bottom: 6px;
 }
 .state p {
-  color: #5f6e62;
+  @apply text-secondary;
 }
 .summary {
-  display: grid;
+  @apply grid;
   gap: 12px;
   margin: 18px 0;
 }
 .summary div {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  @apply flex justify-between flex-wrap;
   gap: 8px 24px;
 }
 .summary dt {
-  color: #5f6e62;
+  @apply text-secondary;
 }
 .summary dd {
-  font-weight: 600;
+  @apply font-semibold;
   overflow-wrap: anywhere;
 }
 .retry {
   border: 0;
-  cursor: pointer;
+  @apply cursor-pointer;
   font-family: inherit;
-  display: inline-block;
+  @apply inline-block;
   margin-top: 20px;
-  background: #294a37;
-  color: #fff;
+  background: var(--color-text-primary);
+  color: var(--color-background-body);
   padding: 9px 18px;
   border-radius: 8px;
   font-size: 14px;
-  font-weight: 600;
+  @apply font-semibold;
 }
 .retry:hover {
-  background: #203c2b;
-}
-.retry:disabled {
-  cursor: wait;
-  opacity: 0.65;
+  background: var(--color-text-secondary);
 }
 .bookingReference {
   overflow-wrap: anywhere;
 }
 .bookingContact {
-  display: grid;
+  @apply grid mb-4;
   gap: 12px;
   max-width: 360px;
 }
-.fieldError {
-  color: #a12424;
-}
 .dateForm {
-  display: flex;
-  align-items: end;
+  @apply flex items-end;
   gap: 12px;
-  flex-wrap: wrap;
+  @apply flex-wrap;
   margin: 12px 0 18px;
 }
-.dateField {
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.dateField input,
 .slot {
-  border: 1px solid #dce3da;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 8px 12px;
   font: inherit;
 }
-.dateForm .retry {
-  margin-top: 0;
-}
 .slotResults {
-  display: grid;
+  @apply grid;
   gap: 10px;
 }
 .slots {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   gap: 8px;
   list-style: none;
 }
 .slot {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 8px;
   font-size: 14px;
-  font-variant-numeric: tabular-nums;
+  @apply tabular-nums;
 }
 .slot:hover,
 .slot.selectedService {
-  border-color: #294a37;
+  border-color: var(--color-text-primary);
 }
 .clearTime {
   justify-self: start;
   font-size: 14px;
-  text-decoration: underline;
+  @apply underline;
 }
-.page a:focus-visible,
-.page button:focus-visible,
-.dateField input:focus-visible {
-  outline: 3px solid #62824f;
+.page a:focus-visible {
+  outline: 3px solid var(--color-border-emphasized);
   outline-offset: 5px;
 }
 .footer {
   padding: 24px;
-  border-top: 1px solid #dce3da;
+  border-top: 1px solid var(--color-border);
   text-align: center;
-  color: #5f6e62;
+  @apply text-secondary;
   font-size: 12px;
 }
 

@@ -1,3 +1,4 @@
+import { Button } from '@astryxdesign/core/Button';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
@@ -22,9 +23,7 @@ export async function Services({ searchParams, businessId }: ServiceCataloguePro
         <h3>Services are temporarily unavailable</h3>
         <p>We couldn’t load the services. Please try again in a moment.</p>
         <form action={bookingPath} method="get">
-          <button className={styles.retry} type="submit">
-            Try again
-          </button>
+          <Button type="submit" variant="secondary" label="Try again" />
         </form>
       </div>
     );

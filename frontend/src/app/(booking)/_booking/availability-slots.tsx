@@ -1,3 +1,4 @@
+import { Button } from '@astryxdesign/core/Button';
 import { AvailabilityLoadStatus } from '@/shared/booking/enums/availability-load-status.enum';
 import { getSpecialistAvailability } from '@/shared/booking/availability.api';
 import { formatSlotTimes } from '@/shared/booking/format-slot-times';
@@ -27,9 +28,7 @@ export async function AvailabilitySlots({
           <input type="hidden" name="specialistId" value={specialistId} />
           <input type="hidden" name="date" value={date} />
           {typeof startsAt === 'string' && <input type="hidden" name="startsAt" value={startsAt} />}
-          <button className={styles.retry} type="submit">
-            Try again
-          </button>
+          <Button type="submit" variant="secondary" label="Try again" />
         </form>
       </div>
     );

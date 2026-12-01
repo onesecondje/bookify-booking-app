@@ -1,3 +1,5 @@
+import { DateField } from '@/shared/ui/date-field';
+import { Button } from '@astryxdesign/core/Button';
 import { isLocalDate } from '@/shared/validation/local-date';
 import { publicBookingPath } from '@/shared/booking/public-booking-path';
 import { Suspense } from 'react';
@@ -25,21 +27,14 @@ export function AppointmentSelection({
       <form action={publicBookingPath(businessId)} method="get" className={styles.dateForm}>
         <input type="hidden" name="serviceId" value={serviceId} />
         <input type="hidden" name="specialistId" value={specialistId} />
-        <label className={styles.dateField}>
-          Appointment date
-          <input
-            key={validDate ?? ''}
-            type="date"
-            name="date"
-            defaultValue={validDate}
-            aria-invalid={invalidDate || undefined}
-            aria-describedby={invalidDate ? 'appointment-date-error' : undefined}
-            required
-          />
-        </label>
-        <button className={styles.retry} type="submit">
-          Show times
-        </button>
+        <DateField
+          key={validDate ?? ''}
+          label="Appointment date"
+          name="date"
+          defaultValue={validDate}
+          invalidMessageId={invalidDate ? 'appointment-date-error' : undefined}
+        />
+        <Button type="submit" variant="secondary" label="Show times" />
       </form>
       {invalidDate && (
         <p id="appointment-date-error" role="status">

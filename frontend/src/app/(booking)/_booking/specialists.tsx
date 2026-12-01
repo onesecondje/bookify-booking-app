@@ -1,3 +1,4 @@
+import { Button } from '@astryxdesign/core/Button';
 import { SpecialistsLoadStatus } from '@/shared/catalogue/enums/specialists-load-status.enum';
 import { getServiceSpecialists } from './specialists.api';
 import { publicBookingPath } from '@/shared/booking/public-booking-path';
@@ -31,9 +32,7 @@ export async function Specialists({
           {isLocalDate(date) && typeof startsAt === 'string' && (
             <input type="hidden" name="startsAt" value={startsAt} />
           )}
-          <button className={styles.retry} type="submit">
-            Try again
-          </button>
+          <Button type="submit" variant="secondary" label="Try again" />
         </form>
       </div>
     );
