@@ -3,11 +3,6 @@ import type {
   BusinessServiceSpecialist,
 } from '@/lib/types/business-services.types';
 
-export interface BusinessServicesProps {
-  services: BusinessService[] | null;
-  specialists: BusinessServiceSpecialist[] | null;
-}
-
 export interface ServiceCreateFormProps {
   specialists: BusinessServiceSpecialist[];
 }

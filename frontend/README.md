@@ -165,7 +165,12 @@ development. This pilot uses a shared business login.
 
 Set `BOOKIFY_MANAGED_BUSINESS_ID` and `BOOKIFY_BUSINESS_BOOKINGS_TOKEN` on both
 servers. Next.js uses the API token only for its server-to-server request to
-Express. The dashboard shows customer contacts and booking status, with times
+Express. Use the dashboard navigation to switch between **Bookings**,
+**Services**, and **Schedule**. **Bookings** is the default section. The URL
+stores the active section and preserves booking filters and schedule selections
+when switching sections.
+
+The **Bookings** section shows customer contacts and booking status, with times
 displayed in the business time zone and their UTC offsets. Dashboard responses
 are private and are not cached.
 
@@ -186,9 +191,10 @@ specialist selected for schedule editing. The URL stores the filters and page
 position. Express applies the filters in PostgreSQL and returns up to 50 rows
 per page. Changing a filter or view starts a new page sequence.
 
-In **Weekly schedule**, choose a specialist and select **Show schedule**. The
-selection is stored in the `specialistId` URL parameter. Active specialists are
-listed first, then inactive specialists, with each group ordered by name and ID.
+In **Schedule**, choose a specialist under **Weekly schedule** and select
+**Show schedule**. The selection is stored in the `specialistId` URL parameter.
+Active specialists are listed first, then inactive specialists, with each group
+ordered by name and ID.
 The schedule uses the business time zone, lists separate intervals for split
 shifts, and marks days without intervals as **Day off**. **Back to booking**
 opens the public booking page.

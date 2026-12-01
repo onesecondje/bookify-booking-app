@@ -5,7 +5,7 @@ export interface ScheduleOverridesProps {
   date: string | undefined;
   invalidSelection: boolean;
   invalidDate: boolean;
-  bookingParams: URLSearchParams;
+  navigationParams: URLSearchParams;
 }
 
 export interface ScheduleOverrideFormProps {

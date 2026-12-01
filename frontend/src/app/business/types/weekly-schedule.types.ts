@@ -3,6 +3,6 @@ import type { BusinessScheduleResponse } from '@/lib/types/business-schedule.typ
 export interface WeeklyScheduleProps {
   result: BusinessScheduleResponse | null;
   invalidSelection: boolean;
-  bookingParams: URLSearchParams;
+  navigationParams: URLSearchParams;
   overrideDate?: string | undefined;
 }

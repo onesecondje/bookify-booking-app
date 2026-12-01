@@ -9,7 +9,7 @@ export async function ScheduleOverrides({
   date,
   invalidSelection,
   invalidDate,
-  bookingParams,
+  navigationParams,
 }: ScheduleOverridesProps) {
   const specialists = result?.specialists ?? [];
   const specialist = invalidSelection ? null : result?.schedule;
@@ -25,7 +25,7 @@ export async function ScheduleOverrides({
           action="/business#schedule-overrides-title"
           method="get"
         >
-          {Array.from(bookingParams, ([name, value]) => (
+          {Array.from(navigationParams, ([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           <label>

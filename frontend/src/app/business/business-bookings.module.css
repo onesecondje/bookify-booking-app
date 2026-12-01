@@ -41,6 +41,31 @@
   text-underline-offset: 0.2em;
 }
 
+.dashboardNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--control-line);
+}
+
+.dashboardNav a {
+  padding: 0.65rem 0.55rem;
+  border-bottom: 0.1875rem solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.dashboardNav a:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dashboardNav a[aria-current='page'] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
 .bookingFilters,
 .bookingPagination {
   display: flex;
@@ -297,8 +322,7 @@
   background: var(--surface);
 }
 
-.schedule h2,
-.services h2 {
+.schedule h2 {
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--line);
