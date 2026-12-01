@@ -165,22 +165,26 @@ development. This pilot uses a shared business login.
 
 Set `BOOKIFY_MANAGED_BUSINESS_ID` and `BOOKIFY_BUSINESS_BOOKINGS_TOKEN` on both
 servers. Next.js uses the API token only for its server-to-server request to
-Express. The dashboard shows upcoming bookings, customer contacts, and booking
-status, with appointment times labeled in UTC. Dashboard responses are private
-and are not cached.
+Express. The dashboard shows customer contacts and booking status, with times
+displayed in the business time zone and their UTC offsets. Dashboard responses
+are private and are not cached.
 
 New requests display **Pending confirmation** and reserve the selected time.
 Use **Approve** to confirm a request or **Reject** to release its slot.
 Use **Cancel booking** and approve the prompt to release a confirmed slot.
 The dashboard shows rejected and cancelled bookings with their final status.
 
-Switch between **All bookings**, **Confirmed bookings**, and **Rejected
-bookings** in **Upcoming** and **History**. History shows bookings whose start
-time has passed, newest first, with their recorded status. Pending requests and bookings
-cancelled after confirmation appear in **All bookings**. The URL stores the
-selected filter and page position. Express filters the list in PostgreSQL and
-returns at most 50 rows per page. Use **Next page** to continue or **First page**
-to return to the start of the filtered list.
+Use **Today** for bookings starting on the current calendar day in the business
+time zone. **Upcoming** is the default view, and **History** shows bookings that
+have started, newest first. Only bookings with a future start can be reviewed
+or cancelled.
+
+Each view supports **Pending requests**, **Confirmed bookings**, **Rejected
+bookings**, and **All bookings**. Cancelled confirmed bookings appear in **All
+bookings**. Use **Booking specialist** to narrow the list independently of the
+specialist selected for schedule editing. The URL stores the filters and page
+position. Express applies the filters in PostgreSQL and returns up to 50 rows
+per page. Changing a filter or view starts a new page sequence.
 
 In **Weekly schedule**, choose a specialist and select **Show schedule**. The
 selection is stored in the `specialistId` URL parameter. Active specialists are

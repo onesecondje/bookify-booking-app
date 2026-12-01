@@ -374,12 +374,16 @@ Keep it server-side and use HTTPS outside local development. With both settings
 empty, the endpoint denies access. Missing or invalid credentials return `401`.
 A valid token used with another business ID returns `403`.
 
-The response is `200 { bookings: [...], nextCursor }`, sorted by start time and
-then ID. The API returns at most 50 bookings per page. Send
+The response is `200 { timeZone, asOf, bookings: [...], nextCursor }`.
+`timeZone` is the stored business time zone and `asOf` is the UTC instant used
+to evaluate the view and determine whether an appointment has started. Results
+are sorted by start time and then ID. The API returns at most 50 bookings per page. Send
 `bookingStatus=confirmed` for approved appointments without a cancellation,
-or `bookingStatus=rejected` for requests closed before approval. Omit the filter
-or use `bookingStatus=all` for every status. Use `cursor=<nextCursor>` with the
-same filter to continue from the last booking on the previous page. A null
+or `bookingStatus=rejected` for requests closed before approval. Use
+`bookingStatus=pending` for requests with both timestamps unset. Omit the filter
+or use `bookingStatus=all` for every status. Add `specialistId=<uuid>` to
+filter within the managed business. Use `cursor=<nextCursor>` with the same
+period and filters to continue from the last booking on the previous page. A null
 `nextCursor` marks the final page. Invalid query values return `400`.
 Each booking includes its ID, UTC start and end, nullable `approvedAt` and
 `cancelledAt` timestamps, customer name and phone, and the IDs and names of its
@@ -388,8 +392,12 @@ cancelled bookings are included with `cancelledAt`; legacy contacts may be null.
 An empty list returns `200`. Responses use `Cache-Control: no-store`.
 The default period is `bookingPeriod=upcoming`, which selects future starts.
 Use `bookingPeriod=history` for bookings that have already started, newest first.
-Use the same period and status when following a cursor. Both views use the
-business, start time, and ID index.
+Use `bookingPeriod=today` for bookings starting on the current day in the
+stored business time zone. The query includes the first instant of the local
+day and excludes the first instant of the next local day. Computing both
+boundaries as calendar dates accounts for clock changes. The query can use the
+existing business, start time, and ID index or the business, specialist, and
+start time index.
 
 The protected `PATCH /api/businesses/:businessId/bookings/:bookingId/{action}`
 endpoints use the same credentials and apply to upcoming bookings for the managed

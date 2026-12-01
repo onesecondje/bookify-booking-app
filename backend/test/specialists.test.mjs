@@ -10,6 +10,7 @@ import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.ts';
 import { createApp } from '../src/app.ts';
+import { findBusinessBookings } from '../src/bookings/bookings.repository.ts';
 
 test('Specialist selection, availability and booking HTTP contracts', async (t) => {
   const schema = `bookify_test_${randomUUID().replaceAll('-', '')}`;
@@ -571,7 +572,10 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
           const response = await list(business.id.toUpperCase(), `Bearer ${token}`);
           assert.equal(response.status, 200);
           assert.equal(response.headers.get('cache-control'), 'no-store');
-          assert.deepEqual(await response.json(), {
+          const { asOf, ...page } = await response.json();
+          assert.equal(new Date(asOf).toISOString(), asOf);
+          assert.deepEqual(page, {
+            timeZone: business.timeZone,
             bookings: [upcoming, cancelled].map((booking) => ({
               id: booking.id,
               startsAt: booking.startsAt.toISOString(),
@@ -601,16 +605,18 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
             headers: { Authorization: `Bearer ${token}` },
           });
         for (const query of [
-          '?bookingStatus=pending',
+          '?bookingStatus=invalid',
           '?bookingPeriod=invalid',
           '?bookingStatus=all&bookingStatus=rejected',
           '?cursor=bad',
+          '?specialistId=bad',
+          `?specialistId=${first.id}&specialistId=${second.id}`,
         ]) {
           await expectError(
             await readPage(query),
             400,
             'INVALID_BOOKING_QUERY',
-            'Provide a valid booking status, period, and cursor.',
+            'Provide a valid booking status, period, specialist ID, and cursor.',
           );
         }
         const approvedAt = new Date('2099-01-01T00:00:00Z');
@@ -661,6 +667,18 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
             return { ids: bookings.map(({ id }) => id), nextCursor };
           };
           const page = await getPage('?bookingStatus=confirmed');
+          assert.deepEqual(await getPage(`?bookingStatus=pending&specialistId=${second.id}`), {
+            ids: [pending.id],
+            nextCursor: null,
+          });
+          assert.deepEqual(await getPage(`?bookingStatus=pending&specialistId=${first.id}`), {
+            ids: [],
+            nextCursor: null,
+          });
+          assert.deepEqual(await getPage(`?specialistId=${foreignSpecialist.id}`), {
+            ids: [],
+            nextCursor: null,
+          });
           const confirmedIds = confirmed.map(({ id }) => id);
           assert.deepEqual(page, { ids: confirmedIds.slice(0, 50), nextCursor: confirmedIds[49] });
           assert.deepEqual(await getPage('?bookingStatus=rejected'), {
@@ -707,6 +725,57 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
         }
       },
     );
+
+    await t.test('today uses local day boundaries across the spring clock change', async () => {
+      const now = new Date('2026-03-29T12:00:00Z');
+      const fixtures = [
+        ['2026-03-28T22:59:59.999Z', first.id],
+        ['2026-03-28T23:00:00.000Z', first.id],
+        ['2026-03-29T12:30:00.000Z', second.id],
+        ['2026-03-29T21:59:59.999Z', first.id],
+        ['2026-03-29T22:00:00.000Z', first.id],
+      ].map(([time, specialistId]) => ({
+        id: randomUUID(),
+        businessId: business.id,
+        serviceId: service.id,
+        specialistId,
+        startsAt: new Date(time),
+        endsAt: new Date(Date.parse(time) + 1),
+      }));
+      await prisma.booking.createMany({ data: fixtures });
+      try {
+        const getIds = async (filters) => {
+          const { bookings, timeZone, asOf } = await findBusinessBookings(
+            prisma,
+            business.id,
+            now,
+            {
+              period: 'today',
+              filter: 'pending',
+              ...filters,
+            },
+          );
+          assert.equal(timeZone, 'Europe/Warsaw');
+          assert.deepEqual(asOf, now);
+          return bookings.map(({ id }) => id);
+        };
+        assert.deepEqual(
+          await getIds(),
+          fixtures.slice(1, 4).map(({ id }) => id),
+        );
+        assert.deepEqual(await getIds({ specialistId: first.id }), [
+          fixtures[1].id,
+          fixtures[3].id,
+        ]);
+        assert.deepEqual(await getIds({ cursor: fixtures[0].id }), []);
+        assert.deepEqual(await getIds({ specialistId: first.id, cursor: fixtures[2].id }), []);
+        assert.deepEqual(await getIds({ specialistId: first.id, cursor: fixtures[1].id }), [
+          fixtures[3].id,
+        ]);
+      } finally {
+        await prisma.booking.deleteMany({ where: { id: { in: fixtures.map(({ id }) => id) } } });
+      }
+    });
 
     await t.test('creates a server-validated booking and maps overlaps to HTTP 409', async () => {
       const date = '2099-01-06';

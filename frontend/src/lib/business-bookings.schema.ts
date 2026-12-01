@@ -1,4 +1,5 @@
 import type { BusinessBooking, BusinessBookingsPage } from './types/business-bookings.types';
+import { isTimeZone } from './validation/time-zone';
 import { isUtcInstant } from './validation/utc-instant';
 import { isUuid } from './validation/uuid';
 
@@ -29,11 +30,14 @@ function isBooking(value: unknown): value is BusinessBooking {
 export function parseBusinessBookings(payload: unknown): BusinessBookingsPage {
   if (
     !isRecord(payload) ||
+    !isTimeZone(payload.timeZone) ||
+    !isUtcInstant(payload.asOf) ||
     !Array.isArray(payload.bookings) ||
     !payload.bookings.every(isBooking) ||
     (payload.nextCursor !== null && !isUuid(payload.nextCursor))
   ) {
     throw new Error('Invalid business bookings response.');
   }
-  return { bookings: payload.bookings, nextCursor: payload.nextCursor };
+  const { timeZone, asOf, bookings, nextCursor } = payload;
+  return { timeZone, asOf, bookings, nextCursor };
 }

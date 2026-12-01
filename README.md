@@ -15,6 +15,8 @@ A Booksy-style application for booking service appointments.
   cancel confirmed bookings, edit weekly hours and date-specific overrides, and
   create or edit services. Staff choose the assigned specialists when creating
   or editing a service.
+- Staff can view today's bookings, upcoming bookings, or booking history in the
+  business time zone and filter the list by specialist and status.
 
 ## Project structure
 

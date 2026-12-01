@@ -1,10 +1,16 @@
+import { Temporal } from '@js-temporal/polyfill';
 import type { ScheduleSlot } from '../availability/types/schedule-slots.types.js';
 import { ApiErrorCode } from '../enums/api-error-code.enum.js';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { BusinessBookingAction } from './enums/business-booking-action.enum.js';
 import { BookingPeriod } from './enums/booking-period.enum.js';
 import { BusinessBookingFilter } from './enums/business-booking-filter.enum.js';
-import type { BookingContact, BookingSelection, CreatedBooking } from './types/booking.types.js';
+import type {
+  BookingContact,
+  BookingSelection,
+  BusinessBookingQuery,
+  CreatedBooking,
+} from './types/booking.types.js';
 
 export async function updateUpcomingBusinessBooking(
   database: PrismaClient,
@@ -45,21 +51,40 @@ export async function findBusinessBookings(
   database: PrismaClient,
   businessId: string,
   now: Date,
-  filter: BusinessBookingFilter,
-  period: BookingPeriod,
-  cursor?: string,
+  { filter, period, cursor, specialistId }: BusinessBookingQuery,
 ) {
+  const business = await database.business.findUnique({
+    where: { id: businessId },
+    select: { timeZone: true },
+  });
+  if (!business) {
+    return null;
+  }
+  const { timeZone } = business;
+  const metadata = { timeZone, asOf: now };
   const pageSize = 50;
   const history = period === BookingPeriod.History;
-  const startsAt: Prisma.DateTimeFilter = history ? { lte: now } : { gt: now };
+  const today = period === BookingPeriod.Today;
+  let startsAt: Prisma.DateTimeFilter = history ? { lte: now } : { gt: now };
+  const scope = { businessId, ...(specialistId && { specialistId }) };
+  if (today) {
+    const localNow = Temporal.Instant.fromEpochMilliseconds(now.getTime()).toZonedDateTimeISO(
+      timeZone,
+    );
+    const tomorrow = localNow.toPlainDate().add({ days: 1 }).toZonedDateTime(timeZone);
+    startsAt = {
+      gte: new Date(localNow.startOfDay().epochMilliseconds),
+      lt: new Date(tomorrow.epochMilliseconds),
+    };
+  }
   const direction = history ? 'desc' : 'asc';
   if (cursor) {
     const anchor = await database.booking.findFirst({
-      where: { businessId, id: cursor },
+      where: { ...scope, id: cursor, ...(today && { startsAt }) },
       select: { startsAt: true },
     });
     if (!anchor) {
-      return { bookings: [], nextCursor: null };
+      return { ...metadata, bookings: [], nextCursor: null };
     }
     // Let the index seek to the anchor's start time even for a deep page.
     if (history) {
@@ -72,8 +97,12 @@ export async function findBusinessBookings(
 
   const rows = await database.booking.findMany({
     where: {
-      businessId,
+      ...scope,
       startsAt,
+      ...(filter === BusinessBookingFilter.Pending && {
+        approvedAt: null,
+        cancelledAt: null,
+      }),
       ...(filter === BusinessBookingFilter.Confirmed && {
         approvedAt: { not: null },
         cancelledAt: null,
@@ -102,6 +131,7 @@ export async function findBusinessBookings(
   const remaining = rows[0]?.id === cursor ? rows.slice(1) : rows;
   const bookings = remaining.slice(0, pageSize);
   return {
+    ...metadata,
     bookings,
     nextCursor: remaining.length > pageSize ? (bookings.at(-1)?.id ?? null) : null,
   };

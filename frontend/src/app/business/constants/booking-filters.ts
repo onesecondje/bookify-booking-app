@@ -7,6 +7,11 @@ export const bookingFilters = [
     emptyMessage: 'No upcoming bookings.',
   },
   {
+    value: BookingFilter.Pending,
+    label: 'Pending requests',
+    emptyMessage: 'No upcoming pending requests.',
+  },
+  {
     value: BookingFilter.Confirmed,
     label: 'Confirmed bookings',
     emptyMessage: 'No upcoming confirmed bookings.',

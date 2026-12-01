@@ -1,5 +1,3 @@
-import { BookingFilter } from '@/enums/booking-filter.enum';
-import { BookingPeriod } from '@/enums/booking-period.enum';
 import styles from './business-bookings.module.css';
 import { weekdays } from './constants/weekdays';
 import type { WeeklyScheduleProps } from './types/weekly-schedule.types';
@@ -9,9 +7,7 @@ import { formatWorkingTime } from './working-hours';
 export function WeeklySchedule({
   result,
   invalidSelection,
-  bookingFilter,
-  bookingPeriod,
-  bookingCursor,
+  bookingParams,
   overrideDate,
 }: WeeklyScheduleProps) {
   const specialists = result?.specialists ?? [];
@@ -22,14 +18,10 @@ export function WeeklySchedule({
       <h2 id="schedule-title">Weekly schedule</h2>
       {specialists.length > 0 && (
         <form className={styles.scheduleForm} action="/business" method="get">
-          {bookingFilter !== BookingFilter.All && (
-            <input type="hidden" name="bookingStatus" value={bookingFilter} />
-          )}
-          {bookingCursor && <input type="hidden" name="cursor" value={bookingCursor} />}
+          {Array.from(bookingParams, ([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
           {overrideDate && <input type="hidden" name="overrideDate" value={overrideDate} />}
-          {bookingPeriod !== BookingPeriod.Upcoming && (
-            <input type="hidden" name="bookingPeriod" value={bookingPeriod} />
-          )}
           <label>
             Specialist
             <select name="specialistId" defaultValue={schedule?.id ?? ''} required>

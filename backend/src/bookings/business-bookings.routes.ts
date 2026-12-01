@@ -22,17 +22,20 @@ export function createBusinessBookingsRouter(
       bookingStatus = BusinessBookingFilter.All,
       bookingPeriod = BookingPeriod.Upcoming,
       cursor,
+      specialistId,
     } = req.query;
     const filter = Object.values(BusinessBookingFilter).find((value) => value === bookingStatus);
+    const period = Object.values(BookingPeriod).find((value) => value === bookingPeriod);
     if (
       !filter ||
-      (bookingPeriod !== BookingPeriod.Upcoming && bookingPeriod !== BookingPeriod.History) ||
+      !period ||
+      (specialistId !== undefined && !isUuid(specialistId)) ||
       (cursor !== undefined && !isUuid(cursor))
     ) {
       res.status(400).json({
         error: {
           code: ApiErrorCode.InvalidBookingQuery,
-          message: 'Provide a valid booking status, period, and cursor.',
+          message: 'Provide a valid booking status, period, specialist ID, and cursor.',
         },
       });
       return;
@@ -41,10 +44,14 @@ export function createBusinessBookingsRouter(
       database,
       req.params.businessId.toLowerCase(),
       new Date(),
-      filter,
-      bookingPeriod,
-      cursor?.toLowerCase(),
+      { filter, period, cursor: cursor?.toLowerCase(), specialistId: specialistId?.toLowerCase() },
     );
+    if (!page) {
+      res.status(404).json({
+        error: { code: ApiErrorCode.BusinessNotFound, message: 'Business not found.' },
+      });
+      return;
+    }
     res.status(200).json(page);
   });
 
