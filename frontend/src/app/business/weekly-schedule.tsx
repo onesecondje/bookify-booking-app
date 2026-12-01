@@ -4,12 +4,7 @@ import styles from './business-bookings.module.css';
 import { weekdays } from './constants/weekdays';
 import type { WeeklyScheduleProps } from './types/weekly-schedule.types';
 import { WorkingDayForm } from './working-day-form';
-
-function formatWorkingTime(minute: number): string {
-  const hours = String(Math.floor(minute / 60)).padStart(2, '0');
-  const minutes = String(minute % 60).padStart(2, '0');
-  return `${hours}:${minutes}`;
-}
+import { formatWorkingTime } from './working-hours';
 
 export function WeeklySchedule({
   result,
@@ -17,6 +12,7 @@ export function WeeklySchedule({
   bookingFilter,
   bookingPeriod,
   bookingCursor,
+  overrideDate,
 }: WeeklyScheduleProps) {
   const specialists = result?.specialists ?? [];
   const schedule = invalidSelection ? null : result?.schedule;
@@ -30,6 +26,7 @@ export function WeeklySchedule({
             <input type="hidden" name="bookingStatus" value={bookingFilter} />
           )}
           {bookingCursor && <input type="hidden" name="cursor" value={bookingCursor} />}
+          {overrideDate && <input type="hidden" name="overrideDate" value={overrideDate} />}
           {bookingPeriod !== BookingPeriod.Upcoming && (
             <input type="hidden" name="bookingPeriod" value={bookingPeriod} />
           )}

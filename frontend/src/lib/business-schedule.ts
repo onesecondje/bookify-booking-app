@@ -1,7 +1,11 @@
 import 'server-only';
 import { businessApiRequest } from './business-api-request';
-import { parseBusinessSchedule } from './business-schedule.schema';
-import type { BusinessScheduleResponse, WorkingPeriod } from './types/business-schedule.types';
+import { parseBusinessSchedule, parseScheduleOverride } from './business-schedule.schema';
+import type {
+  BusinessScheduleResponse,
+  ScheduleOverrideResponse,
+  WorkingHours,
+} from './types/business-schedule.types';
 
 export async function getBusinessSchedule(
   specialistId?: string,
@@ -24,7 +28,7 @@ export async function getBusinessSchedule(
 export async function saveBusinessWorkingDay(
   specialistId: string,
   weekday: number,
-  periods: Omit<WorkingPeriod, 'weekday'>[],
+  periods: WorkingHours[],
 ): Promise<number | null> {
   try {
     const { url, options } = businessApiRequest('schedule');
@@ -35,6 +39,45 @@ export async function saveBusinessWorkingDay(
       headers: { ...options.headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ periods }),
     });
+    return response.status;
+  } catch {
+    return null;
+  }
+}
+
+export async function getScheduleOverride(
+  specialistId: string,
+  date: string,
+): Promise<ScheduleOverrideResponse | null> {
+  try {
+    const { url, options } = businessApiRequest('schedule');
+    url.pathname += `/${specialistId}/overrides/${date}`;
+    const response = await fetch(url, options);
+    return response.ok ? parseScheduleOverride(await response.json(), date) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeScheduleOverride(
+  specialistId: string,
+  date: string,
+  periods: WorkingHours[] | null,
+): Promise<number | null> {
+  try {
+    const { url, options } = businessApiRequest('schedule');
+    url.pathname += `/${specialistId}/overrides/${date}`;
+    const response = await fetch(
+      url,
+      periods === null
+        ? { ...options, method: 'DELETE' }
+        : {
+            ...options,
+            method: 'PUT',
+            headers: { ...options.headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ periods }),
+          },
+    );
     return response.status;
   } catch {
     return null;

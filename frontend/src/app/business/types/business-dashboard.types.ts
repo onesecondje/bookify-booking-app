@@ -4,5 +4,6 @@ export interface BusinessDashboardProps {
     bookingStatus?: string | string[];
     bookingPeriod?: string | string[];
     cursor?: string | string[];
+    overrideDate?: string | string[];
   }>;
 }

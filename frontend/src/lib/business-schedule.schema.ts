@@ -1,20 +1,17 @@
 import type {
   BusinessScheduleResponse,
   ScheduleSpecialist,
+  ScheduleOverrideResponse,
+  WorkingHours,
   WorkingPeriod,
 } from './types/business-schedule.types';
 import { isTimeZone } from './validation/time-zone';
 import { isUuid } from './validation/uuid';
 
-function isWorkingPeriod(value: unknown): value is WorkingPeriod {
+function isWorkingHours(value: unknown): value is WorkingHours {
   return (
     typeof value === 'object' &&
     value !== null &&
-    'weekday' in value &&
-    typeof value.weekday === 'number' &&
-    Number.isInteger(value.weekday) &&
-    value.weekday >= 1 &&
-    value.weekday <= 7 &&
     'startMinute' in value &&
     typeof value.startMinute === 'number' &&
     Number.isInteger(value.startMinute) &&
@@ -25,6 +22,42 @@ function isWorkingPeriod(value: unknown): value is WorkingPeriod {
     value.endMinute <= 1440 &&
     value.endMinute > value.startMinute
   );
+}
+
+function isWorkingPeriod(value: unknown): value is WorkingPeriod {
+  return (
+    isWorkingHours(value) &&
+    'weekday' in value &&
+    typeof value.weekday === 'number' &&
+    Number.isInteger(value.weekday) &&
+    value.weekday >= 1 &&
+    value.weekday <= 7
+  );
+}
+
+export function parseScheduleOverride(payload: unknown, date: string): ScheduleOverrideResponse {
+  if (
+    typeof payload !== 'object' ||
+    payload === null ||
+    !('date' in payload) ||
+    payload.date !== date ||
+    !('override' in payload)
+  ) {
+    throw new Error('Invalid schedule override response.');
+  }
+  const { override } = payload;
+  if (override === null) {
+    return { date, override };
+  }
+  if (
+    typeof override !== 'object' ||
+    !('periods' in override) ||
+    !Array.isArray(override.periods) ||
+    !override.periods.every(isWorkingHours)
+  ) {
+    throw new Error('Invalid schedule override hours.');
+  }
+  return { date, override: { periods: override.periods } };
 }
 
 export function parseBusinessSchedule(payload: unknown): BusinessScheduleResponse {

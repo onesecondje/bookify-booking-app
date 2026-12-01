@@ -194,6 +194,12 @@ Expand **Edit** for a weekday to replace its working hours. Enter one
 `24:00` is supported as an end time. The change affects recurring availability
 for future booking requests and preserves existing appointments.
 
+In **Schedule overrides**, choose a specialist and date, then select **Show
+date**. Enter one interval per line and select **Save hours**, or use **Mark
+day off** to close the date. **Restore weekly hours** removes the override and
+uses the weekly hours again. The selected date uses the business time zone.
+An override only affects new availability for that specialist and date.
+
 **Services** lists each active or inactive service with its duration and
 assigned specialists. Inactive specialists are marked, and services without
 assignments show **Unassigned**.
@@ -210,11 +216,7 @@ slot that fits the service duration.
 
 ### Planned business features
 
-1. Add calendar-based schedule overrides. Select a specialist and a specific
-   date in the business time zone to set working hours or mark a day off. An
-   override takes precedence only on that date. Keep the weekly schedule as
-   the default and preserve existing bookings.
-2. Add an activity dashboard with a calendar heatmap. Each cell represents a
+- Add an activity dashboard with a calendar heatmap. Each cell represents a
    date, and its color intensity reflects the number of bookings. Hovering
    over a cell shows the day's appointments, including time, client, service,
    and assigned specialist. Provide separate views for supervisors and

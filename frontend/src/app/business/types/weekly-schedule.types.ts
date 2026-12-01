@@ -8,4 +8,5 @@ export interface WeeklyScheduleProps {
   bookingFilter: BookingFilter;
   bookingPeriod: BookingPeriod;
   bookingCursor?: string | undefined;
+  overrideDate?: string | undefined;
 }

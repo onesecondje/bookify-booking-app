@@ -8,11 +8,11 @@ A Booksy-style application for booking service appointments.
 
 - Guests choose a service, an assigned specialist, and an available time, then
   submit their name and phone number with a booking request.
-- Availability uses the specialist's weekly schedule in the business time zone
-  and existing bookings. PostgreSQL prevents overlapping active bookings for
+- Availability uses weekly schedules, date-specific overrides in the business
+  time zone, and existing bookings. PostgreSQL prevents overlapping active bookings for
   the same specialist, including concurrent requests.
 - The protected `/business` dashboard lets staff approve or reject requests,
-  cancel confirmed bookings, edit a specialist's weekly working hours, and
+  cancel confirmed bookings, edit weekly hours and date-specific overrides, and
   create or edit services. Staff choose the assigned specialists when creating
   or editing a service.
 

@@ -1,9 +1,17 @@
 import type { SpecialistSummary } from './specialists.types';
 
-export interface WorkingPeriod {
-  weekday: number;
+export interface WorkingHours {
   startMinute: number;
   endMinute: number;
+}
+
+export interface WorkingPeriod extends WorkingHours {
+  weekday: number;
+}
+
+export interface ScheduleOverrideResponse {
+  date: string;
+  override: { periods: WorkingHours[] } | null;
 }
 
 export interface BusinessSchedule extends SpecialistSummary {

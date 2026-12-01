@@ -5,6 +5,7 @@ import { getBusinessBookings } from '@/lib/business-bookings';
 import { getBusinessSchedule } from '@/lib/business-schedule';
 import { getBusinessServices } from '@/lib/business-services';
 import type { BusinessBooking } from '@/lib/types/business-bookings.types';
+import { isLocalDate } from '@/lib/validation/local-date';
 import { isUuid } from '@/lib/validation/uuid';
 import { headers } from 'next/headers';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import { BusinessServices } from './business-services';
 import { CancelBookingForm } from './cancel-booking-form';
 import { bookingFilters } from './constants/booking-filters';
 import { ReviewBookingForm } from './review-booking-form';
+import { ScheduleOverrides } from './schedule-overrides';
 import type { BusinessDashboardProps } from './types/business-dashboard.types';
 import { WeeklySchedule } from './weekly-schedule';
 
@@ -29,12 +31,13 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
     notFound();
   }
 
-  const { specialistId, bookingStatus, bookingPeriod, cursor } = await searchParams;
+  const { specialistId, bookingStatus, bookingPeriod, cursor, overrideDate } = await searchParams;
   const selectedId = isUuid(specialistId) ? specialistId : undefined;
   const invalidSelection = specialistId !== undefined && selectedId === undefined;
   const activeFilter =
     bookingFilters.find(({ value }) => value === bookingStatus) ?? bookingFilters[0];
   const bookingCursor = isUuid(cursor) ? cursor : undefined;
+  const selectedDate = isLocalDate(overrideDate) ? overrideDate : undefined;
   const period =
     bookingPeriod === BookingPeriod.History ? BookingPeriod.History : BookingPeriod.Upcoming;
   const history = period === BookingPeriod.History;
@@ -44,11 +47,8 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
     getBusinessSchedule(selectedId),
     getBusinessServices(),
   ]);
-  function bookingPageHref(filter: BookingFilter, targetPeriod: BookingPeriod, after?: string) {
+  function bookingQuery(filter: BookingFilter, targetPeriod: BookingPeriod, after?: string) {
     const query = new URLSearchParams();
-    if (selectedId) {
-      query.set('specialistId', selectedId);
-    }
     if (filter !== BookingFilter.All) {
       query.set('bookingStatus', filter);
     }
@@ -57,6 +57,16 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
     }
     if (after) {
       query.set('cursor', after);
+    }
+    return query;
+  }
+  function bookingPageHref(filter: BookingFilter, targetPeriod: BookingPeriod, after?: string) {
+    const query = bookingQuery(filter, targetPeriod, after);
+    if (selectedId) {
+      query.set('specialistId', selectedId);
+    }
+    if (selectedDate) {
+      query.set('overrideDate', selectedDate);
     }
     return query.size ? `/business?${query}` : '/business';
   }
@@ -194,6 +204,14 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
         bookingFilter={activeFilter.value}
         bookingPeriod={period}
         bookingCursor={bookingCursor}
+        overrideDate={selectedDate}
+      />
+      <ScheduleOverrides
+        result={schedule}
+        date={selectedDate}
+        invalidSelection={invalidSelection}
+        invalidDate={overrideDate !== undefined && selectedDate === undefined}
+        bookingParams={bookingQuery(activeFilter.value, period, bookingCursor)}
       />
     </main>
   );

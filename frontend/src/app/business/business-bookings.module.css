@@ -52,9 +52,35 @@
 }
 
 .scheduleForm select,
+.scheduleForm input,
 .scheduleForm button {
   padding: 0.375rem;
   font: inherit;
+}
+
+.overrideForm,
+.overrideForm label {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.overrideForm {
+  margin-top: 0.75rem;
+}
+
+.overrideForm textarea {
+  width: min(100%, 24rem);
+}
+
+.overrideForm label {
+  width: 100%;
+}
+
+.overrideActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .tableScroll {

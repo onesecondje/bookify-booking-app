@@ -6,11 +6,7 @@ import { isUuid } from '@/lib/validation/uuid';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import type { WorkingDayState } from './types/working-day.types';
-
-function minuteOfDay(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number);
-  return hours * 60 + minutes;
-}
+import { parseWorkingHours } from './working-hours';
 
 export async function saveWorkingDay(
   specialistId: string,
@@ -34,18 +30,9 @@ export async function saveWorkingDay(
     return { saved: false, message: 'Invalid working day or working hours.' };
   }
 
-  const periods = [];
-  for (const line of hours
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)) {
-    const match = /^((?:[01]\d|2[0-3]):[0-5]\d)\s*-\s*((?:[01]\d|2[0-3]):[0-5]\d|24:00)$/.exec(
-      line,
-    );
-    if (!match) {
-      return { saved: false, message: 'Use HH:MM-HH:MM on each line.' };
-    }
-    periods.push({ startMinute: minuteOfDay(match[1]), endMinute: minuteOfDay(match[2]) });
+  const periods = parseWorkingHours(hours);
+  if (!periods) {
+    return { saved: false, message: 'Use HH:MM-HH:MM on each line.' };
   }
 
   const status = await saveBusinessWorkingDay(specialistId, weekday, periods);
