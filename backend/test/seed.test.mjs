@@ -54,6 +54,15 @@ async function withSeedDatabase(check) {
         'utf8',
       ),
     );
+    await pool.query(
+      await readFile(
+        new URL(
+          '../prisma/migrations/20261201000100_add_business_public_phone/migration.sql',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    );
     await check(prisma, pool);
   } finally {
     try {

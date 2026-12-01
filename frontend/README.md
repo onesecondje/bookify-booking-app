@@ -141,6 +141,11 @@ the business time zone. Slots reflect the working schedule and active bookings.
 
 ## Booking requests
 
+The public page shows the selected business's name and a clickable phone number
+when configured. The contact form and receipt explain that staff will call the
+customer's number to confirm the request. Staff make the callback after reviewing
+the request in the dashboard.
+
 The contact form appears after a selected start matches a slot in the current
 availability response. A Next.js Server Action sends the customer's name and
 phone with the selected date and UTC start to Express. Known contact validation

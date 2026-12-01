@@ -21,7 +21,9 @@ export function BookingConfirmation({ selection, timeLabel, timeZone }: BookingC
     return (
       <div className={styles.slotResults} role="status">
         <strong>Booking request sent</strong>
-        <p>The business still needs to confirm your booking.</p>
+        <p>
+          Your request is pending. The business will call the number you provided to confirm it.
+        </p>
         <p>
           {selection.date} at {timeLabel} ({timeZone})
         </p>
@@ -52,6 +54,9 @@ export function BookingConfirmation({ selection, timeLabel, timeZone }: BookingC
         </label>
         <label className={styles.dateField}>
           Phone
+          <span id={`${phoneErrorId}-hint`}>
+            The business will call this number to confirm your appointment.
+          </span>
           <input
             type="tel"
             name="customerPhone"
@@ -60,7 +65,11 @@ export function BookingConfirmation({ selection, timeLabel, timeZone }: BookingC
             value={customerPhone}
             onChange={(event) => setCustomerPhone(event.target.value)}
             aria-invalid={invalidField === 'customerPhone' || undefined}
-            aria-describedby={invalidField === 'customerPhone' ? phoneErrorId : undefined}
+            aria-describedby={
+              invalidField === 'customerPhone'
+                ? `${phoneErrorId}-hint ${phoneErrorId}`
+                : `${phoneErrorId}-hint`
+            }
           />
           {invalidField === 'customerPhone' && (
             <span id={phoneErrorId} className={styles.fieldError} role="alert">

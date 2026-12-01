@@ -27,6 +27,7 @@ const migrations = [
   '20261126000100_add_booking_approval',
   '20261127000100_index_business_booking_list',
   '20261130000100_add_schedule_overrides',
+  '20261201000100_add_business_public_phone',
 ];
 
 async function migrate(schema, ...args) {
@@ -483,9 +484,11 @@ test('weekly working periods enforce bounds, ownership and atomic non-overlap', 
     try {
       const a = await prisma.business.create({
         data: { name: 'Studio A', timeZone: 'Europe/Warsaw' },
+        select: { id: true },
       });
       const b = await prisma.business.create({
         data: { name: 'Studio B', timeZone: 'Europe/Warsaw' },
+        select: { id: true },
       });
       const alice = await prisma.specialist.create({ data: { businessId: a.id, name: 'Alice' } });
       const alex = await prisma.specialist.create({ data: { businessId: a.id, name: 'Alex' } });
@@ -514,7 +517,9 @@ test('weekly working periods enforce bounds, ownership and atomic non-overlap', 
       for (const [index, table] of tables.entries()) {
         assert.deepEqual(
           (await pool.query(`SELECT * FROM ${table} ORDER BY 1, 2`)).rows,
-          before[index].rows,
+          table === 'businesses'
+            ? before[index].rows.map((row) => ({ ...row, public_phone: null }))
+            : before[index].rows,
         );
         assert.deepEqual(
           (await pool.query('SELECT $1::regclass::oid AS oid', [table])).rows,

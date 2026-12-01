@@ -61,6 +61,15 @@
   color: #5f6e62;
   margin-top: 20px;
 }
+.businessContact {
+  margin-top: 1rem;
+  color: #355a3f;
+  font-weight: 600;
+}
+.businessContact a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .sectionHeading {
   display: flex;
   align-items: center;

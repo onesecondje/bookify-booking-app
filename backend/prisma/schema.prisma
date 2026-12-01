@@ -12,6 +12,7 @@ datasource db {
 model Business {
   id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
+  publicPhone String?      @map("public_phone")
   timeZone    String       @map("time_zone")
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   services    Service[]

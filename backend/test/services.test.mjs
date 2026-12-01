@@ -32,9 +32,18 @@ test('GET business services HTTP contract', async (t) => {
     await pool.query(
       await readFile(new URL('../prisma/migrations/0_init/migration.sql', import.meta.url), 'utf8'),
     );
+    await pool.query(
+      await readFile(
+        new URL(
+          '../prisma/migrations/20261201000100_add_business_public_phone/migration.sql',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    );
     const origin = `http://127.0.0.1:${server.address().port}`;
     const business = await prisma.business.create({
-      data: { name: 'Studio', timeZone: 'Europe/Warsaw' },
+      data: { name: 'Studio', timeZone: 'Europe/Warsaw', publicPhone: '+12025550123' },
     });
     const other = await prisma.business.create({
       data: { name: 'Other studio', timeZone: 'Europe/Kyiv' },
@@ -68,6 +77,27 @@ test('GET business services HTTP contract', async (t) => {
     });
     const request = (id, query = '') =>
       globalThis.fetch(`${origin}/api/businesses/${id}/services${query}`);
+
+    await t.test('exposes only the selected business name and optional public phone', async () => {
+      const profile = (id) => globalThis.fetch(`${origin}/api/businesses/${id}`);
+      for (const [id, info] of [
+        [business.id.toUpperCase(), { name: 'Studio', publicPhone: '+12025550123' }],
+        [other.id, { name: 'Other studio', publicPhone: null }],
+      ]) {
+        const response = await profile(id);
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), { business: info });
+      }
+      assert.equal((await profile('invalid')).status, 400);
+      assert.equal((await profile(randomUUID())).status, 404);
+      await assert.rejects(
+        pool.query('UPDATE businesses SET public_phone = $1 WHERE id = $2', [
+          '555 0123',
+          business.id,
+        ]),
+        { code: '23514' },
+      );
+    });
 
     await t.test(
       'returns only active services of the requested business with stable ordering and public fields',

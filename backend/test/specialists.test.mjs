@@ -42,6 +42,7 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       '20261126000100_add_booking_approval',
       '20261127000100_index_business_booking_list',
       '20261130000100_add_schedule_overrides',
+      '20261201000100_add_business_public_phone',
     ]) {
       await pool.query(
         await readFile(

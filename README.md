@@ -6,6 +6,9 @@ A Booksy-style application for booking service appointments.
 
 ## Current features
 
+- The public page shows the business name and its public phone when configured.
+  Customers are told that the business will call to confirm their request.
+
 - Guests choose a service, an assigned specialist, and an available time, then
   submit their name and phone number with a booking request.
 - Availability uses weekly schedules, date-specific overrides in the business
