@@ -31,7 +31,7 @@ export async function saveWorkingDay(
 
   const periods = parseWorkingHours(hours);
   if (!periods) {
-    return { saved: false, message: 'Use HH:MM-HH:MM on each line.' };
+    return { saved: false, message: 'Choose a valid start and end time for each interval.' };
   }
 
   const status = await saveBusinessWorkingDay(specialistId, weekday, periods);

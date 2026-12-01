@@ -85,12 +85,7 @@ export function WeeklySchedule({
                       specialistId={schedule.id}
                       weekday={index + 1}
                       day={day}
-                      initialHours={periods
-                        .map(
-                          ({ startMinute, endMinute }) =>
-                            `${formatWorkingTime(startMinute)}-${formatWorkingTime(endMinute)}`,
-                        )
-                        .join('\n')}
+                      initialHours={periods}
                     />
                   </TableCell>
                 </TableRow>

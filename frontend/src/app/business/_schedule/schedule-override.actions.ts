@@ -32,7 +32,7 @@ export async function saveScheduleOverride(
     const parsed =
       typeof hours === 'string' && hours.length <= 20000 ? parseWorkingHours(hours) : null;
     if (!parsed) {
-      return { saved: false, message: 'Use HH:MM-HH:MM on each line.' };
+      return { saved: false, message: 'Choose a valid start and end time for each interval.' };
     }
     if (parsed.length === 0) {
       return { saved: false, message: 'Enter working hours or select Mark day off.' };

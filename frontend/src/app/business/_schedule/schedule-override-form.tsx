@@ -1,11 +1,16 @@
 'use client';
 
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { Button } from '@astryxdesign/core/Button';
-import { useActionState, useId, useState } from 'react';
+import { useActionState, useState } from 'react';
 import styles from '../dashboard.module.css';
 import { saveScheduleOverride } from './schedule-override.actions';
 import type { ScheduleOverrideFormProps, WorkingDayState } from './types/schedule-forms.types';
+import { WorkingHoursEditor } from './working-hours-editor';
+import {
+  createWorkingHoursDraft,
+  getWorkingHoursError,
+  hasIncompleteWorkingHours,
+} from './working-hours';
 
 export function ScheduleOverrideForm({
   specialistId,
@@ -13,14 +18,16 @@ export function ScheduleOverrideForm({
   initialHours,
   hasOverride,
 }: ScheduleOverrideFormProps) {
-  const [hours, setHours] = useState(initialHours);
-  const hintId = useId();
+  const [hours, setHours] = useState(() => createWorkingHoursDraft(initialHours));
+  const [edited, setEdited] = useState(false);
+  const error = getWorkingHoursError(hours);
   const [state, action, pending] = useActionState(
     async (_previous: WorkingDayState | null, form: FormData) => {
       const result = await saveScheduleOverride(specialistId, date, form);
       if (result.saved && form.get('intent') !== 'hours') {
-        setHours('');
+        setHours([]);
       }
+      setEdited(false);
       return result;
     },
     null,
@@ -28,24 +35,23 @@ export function ScheduleOverrideForm({
 
   return (
     <form className={styles.overrideForm} action={action}>
-      <TextArea
-        label={'Working hours for ' + date}
-        htmlName="hours"
-        rows={3}
-        htmlMaxLength={20000}
-        aria-describedby={hintId}
-        value={hours}
-        onChange={setHours}
-        isDisabled={pending}
-        width="100%"
+      <WorkingHoursEditor
+        periods={hours}
+        onChange={(periods) => {
+          setHours(periods);
+          setEdited(true);
+        }}
+        disabled={pending}
+        error={error}
       />
-      <p id={hintId}>Enter one interval per line, for example 09:00-13:00.</p>
       <div className={styles.overrideActions}>
         <Button
           type="submit"
           name="intent"
           value="hours"
-          isDisabled={pending}
+          isDisabled={
+            pending || hours.length === 0 || hasIncompleteWorkingHours(hours) || Boolean(error)
+          }
           variant="secondary"
           label="Save hours"
         />
@@ -69,7 +75,9 @@ export function ScheduleOverrideForm({
         )}
       </div>
       {pending && <p role="status">Saving…</p>}
-      {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
+      {!edited && !pending && state && (
+        <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>
+      )}
     </form>
   );
 }

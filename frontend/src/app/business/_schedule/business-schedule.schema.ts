@@ -7,6 +7,7 @@ import type {
 } from './types/business-schedule.types';
 import { isTimeZone } from '@/shared/validation/time-zone';
 import { isUuid } from '@/shared/validation/uuid';
+import { minutesPerDay } from './constants/working-time';
 
 function isWorkingHours(value: unknown): value is WorkingHours {
   return (
@@ -19,7 +20,7 @@ function isWorkingHours(value: unknown): value is WorkingHours {
     'endMinute' in value &&
     typeof value.endMinute === 'number' &&
     Number.isInteger(value.endMinute) &&
-    value.endMinute <= 1440 &&
+    value.endMinute <= minutesPerDay &&
     value.endMinute > value.startMinute
   );
 }

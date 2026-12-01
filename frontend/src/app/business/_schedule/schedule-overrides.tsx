@@ -5,7 +5,6 @@ import { getScheduleOverride } from './business-schedule.api';
 import styles from '../dashboard.module.css';
 import { ScheduleOverrideForm } from './schedule-override-form';
 import type { ScheduleOverridesProps } from './types/schedule-forms.types';
-import { formatWorkingTime } from './working-hours';
 
 export async function ScheduleOverrides({
   result,
@@ -71,14 +70,7 @@ export async function ScheduleOverrides({
               specialistId={specialist.id}
               date={date}
               hasOverride={override !== null}
-              initialHours={
-                override?.periods
-                  .map(
-                    ({ startMinute, endMinute }) =>
-                      `${formatWorkingTime(startMinute)}-${formatWorkingTime(endMinute)}`,
-                  )
-                  .join('\n') ?? ''
-              }
+              initialHours={override?.periods ?? []}
             />
           </>
         ) : (

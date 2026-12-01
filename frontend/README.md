@@ -266,13 +266,14 @@ The schedule uses the business time zone, lists separate intervals for split
 shifts, and marks days without intervals as **Day off**. **Back to booking**
 opens the public booking page.
 
-Expand **Edit** for a weekday to replace its working hours. Enter one
-`HH:MM-HH:MM` interval per line, or leave the field blank for a day off.
-`24:00` is supported as an end time. The change affects recurring availability
+Open **Edit** for a weekday and pick a start and end time for each interval.
+Choosing the start minute opens the end-time picker for the same interval.
+Use **Add interval** for split shifts, or remove all intervals and save for a day off.
+An end time of `24:00` marks the end of that day. The change affects recurring availability
 for future booking requests and preserves existing appointments.
 
 In **Schedule overrides**, choose a specialist and date, then select **Show
-date**. Enter one interval per line and select **Save hours**, or use **Mark
+date**. Pick a start and end time for each interval and select **Save hours**, or use **Mark
 day off** to close the date. **Restore weekly hours** removes the override and
 uses the weekly hours again. The selected date uses the business time zone.
 An override only affects new availability for that specialist and date.

@@ -1,45 +1,53 @@
 'use client';
 
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { Button } from '@astryxdesign/core/Button';
 import { ModalDialog } from '@/shared/ui/modal-dialog';
-import { useActionState, useId, useState } from 'react';
-import type { WorkingDayFormProps } from './types/schedule-forms.types';
+import { useActionState, useState } from 'react';
+import type { WorkingDayFormProps, WorkingDayState } from './types/schedule-forms.types';
 import { saveWorkingDay } from './working-day.actions';
+import { WorkingHoursEditor } from './working-hours-editor';
+import {
+  createWorkingHoursDraft,
+  getWorkingHoursError,
+  hasIncompleteWorkingHours,
+} from './working-hours';
 
 export function WorkingDayForm({ specialistId, weekday, day, initialHours }: WorkingDayFormProps) {
+  const [hours, setHours] = useState(() => createWorkingHoursDraft(initialHours));
+  const [edited, setEdited] = useState(false);
   const [state, action, pending] = useActionState(
-    saveWorkingDay.bind(null, specialistId, weekday),
+    async (previous: WorkingDayState | null, form: FormData) => {
+      const result = await saveWorkingDay(specialistId, weekday, previous, form);
+      setEdited(false);
+      return result;
+    },
     null,
   );
-  const [hours, setHours] = useState(initialHours);
-  const hintId = useId();
+  const error = getWorkingHoursError(hours);
 
   return (
     <ModalDialog title={`Edit ${day}`} triggerLabel="Edit">
       <form className="grid gap-3" action={action}>
-        <TextArea
-          label={'Working hours for ' + day}
-          htmlName="hours"
-          rows={3}
-          htmlMaxLength={20000}
-          aria-describedby={hintId}
-          value={hours}
-          onChange={setHours}
-          isDisabled={pending}
-          width="100%"
+        <WorkingHoursEditor
+          periods={hours}
+          onChange={(periods) => {
+            setHours(periods);
+            setEdited(true);
+          }}
+          disabled={pending}
+          error={error}
+          emptyMessage="Day off"
         />
-        <p id={hintId}>
-          Enter one interval per line, for example 09:00-13:00. Leave blank for a day off.
-        </p>
         <Button
           className="justify-self-start"
           type="submit"
-          isDisabled={pending}
+          isDisabled={pending || hasIncompleteWorkingHours(hours) || Boolean(error)}
           variant="secondary"
           label={pending ? 'Saving…' : 'Save hours'}
         />
-        {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
+        {!edited && !pending && state && (
+          <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>
+        )}
       </form>
     </ModalDialog>
   );
