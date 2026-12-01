@@ -6,13 +6,27 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@astryxdesign/core/Table';
+import { getBusinessServices } from '../_services/business-services.api';
 import { getBusinessSpecialists } from './business-specialists.api';
 import styles from '../dashboard.module.css';
 import { DeactivateSpecialistForm } from './deactivate-specialist-form';
 import { SpecialistForm } from './specialist-form';
 
 export async function BusinessSpecialists() {
-  const specialists = await getBusinessSpecialists();
+  const [specialists, services] = await Promise.all([
+    getBusinessSpecialists(),
+    getBusinessServices(),
+  ]);
+  const servicesBySpecialist = new Map<string, string[]>();
+
+  for (const service of services ?? []) {
+    const label = service.isActive ? service.name : `${service.name} (inactive)`;
+    for (const { id } of service.specialists) {
+      const labels = servicesBySpecialist.get(id) ?? [];
+      labels.push(label);
+      servicesBySpecialist.set(id, labels);
+    }
+  }
 
   return (
     <>
@@ -32,6 +46,7 @@ export async function BusinessSpecialists() {
                     <TableRow>
                       <TableHeaderCell scope="col">Name</TableHeaderCell>
                       <TableHeaderCell scope="col">Status</TableHeaderCell>
+                      <TableHeaderCell scope="col">Assigned services</TableHeaderCell>
                       <TableHeaderCell scope="col">Actions</TableHeaderCell>
                     </TableRow>
                   </TableHeader>
@@ -40,6 +55,11 @@ export async function BusinessSpecialists() {
                       <TableRow key={specialist.id}>
                         <TableHeaderCell scope="row">{specialist.name}</TableHeaderCell>
                         <TableCell>{specialist.isActive ? 'Active' : 'Inactive'}</TableCell>
+                        <TableCell>
+                          {services === null
+                            ? 'Unavailable'
+                            : (servicesBySpecialist.get(specialist.id)?.join(', ') ?? 'Unassigned')}
+                        </TableCell>
                         <TableCell>
                           <div className={styles.specialistActions}>
                             <SpecialistForm specialist={specialist} />
