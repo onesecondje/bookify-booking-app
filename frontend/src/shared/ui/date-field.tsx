@@ -21,7 +21,14 @@ export function DateField({
     <>
       <DateInput
         label={label}
-        nativePicker="never"
+        presentation="popover"
+        controlClassName="[&_input]:cursor-pointer [&_input]:select-none"
+        ref={(input) => {
+          if (input) {
+            // Keep the calendar interactive while making the text field read-only.
+            input.readOnly = true;
+          }
+        }}
         isRequired
         aria-describedby={invalidMessageId}
         status={invalidMessageId ? { type: 'error' } : undefined}
