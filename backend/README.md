@@ -394,6 +394,21 @@ The server sets `approvedAt` in the same insert that reserves the slot. The
 public endpoint leaves it unset, so public requests still require review.
 Both flows use the existing PostgreSQL constraint for overlapping bookings.
 
+### Reschedule a confirmed booking
+
+`GET /api/businesses/:businessId/bookings/:bookingId/reschedule?date=YYYY-MM-DD`
+returns available times for an upcoming confirmed booking. It uses the booking's
+original duration and ignores its own interval when checking overlaps.
+`PATCH` on the same path accepts `{ date, startsAt, expectedStartsAt }`, where
+`expectedStartsAt` is the current start displayed in the dashboard. Both
+operations require the managed business token. A successful move returns
+`204`. An unavailable slot or changed booking returns `409`.
+
+The move updates both timestamps in one statement, conditional on the booking
+still being confirmed, upcoming, and at its expected start. PostgreSQL rejects
+overlaps with other active bookings in the same statement so the old interval
+remains reserved on conflict.
+
 ### List and manage bookings
 
 `GET /api/businesses/:businessId/bookings` requires an

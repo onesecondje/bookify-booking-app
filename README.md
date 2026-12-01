@@ -20,6 +20,8 @@ A Booksy-style application for booking service appointments.
 - Staff can view today's bookings, upcoming bookings, or booking history in the
   business time zone and filter the list by specialist and status.
 - Staff can create confirmed bookings for clients who contact the business directly.
+- Staff can reschedule upcoming confirmed bookings while retaining the original
+  appointment if the new time is unavailable.
 
 ## Project structure
 

@@ -10,7 +10,7 @@ import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.ts';
 import { createApp } from '../src/app.ts';
-import { findBusinessBookings } from '../src/bookings/bookings.repository.ts';
+import { findBusinessBookings, moveBusinessBooking } from '../src/bookings/bookings.repository.ts';
 
 test('Specialist selection, availability and booking HTTP contracts', async (t) => {
   const schema = `bookify_test_${randomUUID().replaceAll('-', '')}`;
@@ -1597,6 +1597,61 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
         }),
         1,
       );
+
+      const path = `${origin}/api/businesses/${business.id}/bookings/${booking.id}/reschedule`;
+      const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+      const move = (startsAt, expectedStartsAt = booking.startsAt) =>
+        globalThis.fetch(path, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ date, startsAt, expectedStartsAt }),
+        });
+      assert.equal((await globalThis.fetch(`${path}?date=${date}`)).status, 401);
+      assert.equal(
+        (
+          await globalThis.fetch(path.replace(booking.id, publicBooking.id) + `?date=${date}`, {
+            headers,
+          })
+        ).status,
+        409,
+      );
+      const freeTime = `${date}T10:00:00.000Z`;
+      await prisma.service.update({ where: { id: service.id }, data: { durationMinutes: 45 } });
+      const times = await globalThis.fetch(`${path}?date=${date}`, { headers });
+      assert.equal(times.status, 200);
+      const { slots } = await times.json();
+      assert.ok(
+        slots.some(
+          (slot) =>
+            Date.parse(slot.startsAt) === Date.parse(freeTime) &&
+            Date.parse(slot.endsAt) - Date.parse(slot.startsAt) === 30 * 60_000,
+        ),
+      );
+      assert.equal((await move(publicBooking.startsAt)).status, 409);
+      assert.equal(
+        await moveBusinessBooking(prisma, business.id, booking.id, saved.startsAt, {
+          startsAt: publicBooking.startsAt,
+          endsAt: publicBooking.endsAt,
+        }),
+        'BOOKING_CONFLICT',
+      );
+      assert.deepEqual(
+        await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }),
+        saved,
+      );
+
+      assert.equal((await move(freeTime)).status, 204);
+      assert.deepEqual(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }), {
+        ...saved,
+        startsAt: new Date(freeTime),
+        endsAt: new Date(`${date}T10:30:00Z`),
+      });
+      assert.equal((await move(`${date}T10:15:00Z`)).status, 409);
+      const moves = await Promise.all([
+        move(`${date}T10:15:00Z`, freeTime),
+        move(`${date}T10:30:00Z`, freeTime),
+      ]);
+      assert.deepEqual(moves.map(({ status }) => status).sort(), [204, 409]);
     });
 
     await t.test(

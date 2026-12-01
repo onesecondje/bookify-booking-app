@@ -185,6 +185,11 @@ to view slots in the business time zone, then choose a time and enter the
 client's name and phone number. If another booking takes the slot before
 submission, the form refreshes the available times and keeps the contact details.
 
+Use **Reschedule** on an upcoming confirmed booking to choose a new date and
+time for the same service and specialist. The booking keeps its original
+duration. If the new time becomes unavailable, the original time stays booked
+and the form reloads the available times.
+
 Use **Today** for bookings starting on the current calendar day in the business
 time zone. **Upcoming** is the default view, and **History** shows bookings that
 have started, newest first. Only bookings with a future start can be reviewed

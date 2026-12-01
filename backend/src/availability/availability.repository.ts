@@ -45,12 +45,14 @@ export function findActiveBookingsInWindow(
   specialistId: string,
   windowStart: Date,
   windowEnd: Date,
+  excludedBookingId?: string,
 ) {
   return database.booking.findMany({
     where: {
       businessId,
       specialistId,
       cancelledAt: null,
+      ...(excludedBookingId && { id: { not: excludedBookingId } }),
       startsAt: { lt: windowEnd },
       endsAt: { gt: windowStart },
     },

@@ -178,6 +178,57 @@ export async function insertBooking(
   }
 }
 
+export function findBusinessBookingForReschedule(
+  database: PrismaClient,
+  businessId: string,
+  id: string,
+) {
+  return database.booking.findFirst({
+    where: { businessId, id },
+    select: {
+      id: true,
+      serviceId: true,
+      specialistId: true,
+      startsAt: true,
+      endsAt: true,
+      approvedAt: true,
+      cancelledAt: true,
+    },
+  });
+}
+
+export async function moveBusinessBooking(
+  database: PrismaClient,
+  businessId: string,
+  bookingId: string,
+  expectedStart: Date,
+  slot: ScheduleSlot,
+) {
+  try {
+    const now = new Date();
+    const newStart = new Date(slot.startsAt);
+    if (newStart <= now) {
+      return ApiErrorCode.SlotUnavailable;
+    }
+    const { count } = await database.booking.updateMany({
+      where: {
+        businessId,
+        id: bookingId,
+        approvedAt: { not: null },
+        cancelledAt: null,
+        startsAt: { equals: expectedStart, gt: now },
+      },
+      data: { startsAt: newStart, endsAt: new Date(slot.endsAt) },
+    });
+    return count ? null : ApiErrorCode.BookingStateConflict;
+  } catch (error) {
+    if (isBookingOverlap(error)) {
+      return ApiErrorCode.BookingConflict;
+    }
+    throw error;
+  }
+}
+
 function isBookingOverlap(error: unknown): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2039') {
     return false;

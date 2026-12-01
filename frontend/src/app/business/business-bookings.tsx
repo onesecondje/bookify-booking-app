@@ -12,6 +12,7 @@ import { CancelBookingForm } from './cancel-booking-form';
 import { bookingFilters } from './constants/booking-filters';
 import { ManualBookingForm } from './manual-booking-form';
 import { ReviewBookingForm } from './review-booking-form';
+import { RescheduleBookingForm } from './reschedule-booking-form';
 import type { BusinessDashboardQuery } from './types/business-dashboard.types';
 
 function getBookingStatus({ approvedAt, cancelledAt }: BusinessBooking) {
@@ -221,7 +222,13 @@ export async function BusinessBookings({
                       {!booking.cancelledAt &&
                         (Date.parse(booking.startsAt) > asOf ? (
                           booking.approvedAt ? (
-                            <CancelBookingForm bookingId={booking.id} />
+                            <div className={styles.specialistActions}>
+                              <RescheduleBookingForm
+                                bookingId={booking.id}
+                                expectedStartsAt={booking.startsAt}
+                              />
+                              <CancelBookingForm bookingId={booking.id} />
+                            </div>
                           ) : (
                             <ReviewBookingForm bookingId={booking.id} />
                           )

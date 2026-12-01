@@ -2,6 +2,7 @@ import express from 'express';
 import { createAvailabilityRouter } from './availability/availability.routes.js';
 import { createBookingsRouter } from './bookings/bookings.routes.js';
 import { createBusinessBookingsRouter } from './bookings/business-bookings.routes.js';
+import { createRescheduleBookingRouter } from './bookings/reschedule-booking.routes.js';
 import type { BusinessBookingAccess } from './bookings/types/business-booking-access.types.js';
 import type { Express } from 'express';
 import { errorHandler } from './middleware/error-handler.js';
@@ -31,6 +32,7 @@ export function createApp(
   app.use('/api', createBusinessSpecialistsRouter(database, businessBookingAccess));
   app.use('/api', createAvailabilityRouter(database));
   app.use('/api', createBookingsRouter(database));
+  app.use('/api', createRescheduleBookingRouter(database, businessBookingAccess));
   app.use('/api', createBusinessBookingsRouter(database, businessBookingAccess));
   app.use('/api', createBusinessScheduleRouter(database, businessBookingAccess));
   app.use('/api', createScheduleOverridesRouter(database, businessBookingAccess));

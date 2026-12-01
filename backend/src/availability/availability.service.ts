@@ -11,6 +11,7 @@ export async function getScheduleAvailability(
   serviceId: string,
   specialistId: string,
   date: NonNullable<ReturnType<typeof parseLocalDate>>,
+  durationMinutes?: number,
 ) {
   const business = await findAvailabilitySchedule(
     database,
@@ -47,7 +48,7 @@ export async function getScheduleAvailability(
     date: localDate,
     timeZone: business.timeZone,
     periods,
-    durationMinutes: service.durationMinutes,
+    durationMinutes: durationMinutes ?? service.durationMinutes,
     now: new Date().toISOString(),
   });
   return { availability: { date: localDate, timeZone: business.timeZone, ...result } };
@@ -59,8 +60,16 @@ export async function getBookingAvailability(
   serviceId: string,
   specialistId: string,
   date: NonNullable<ReturnType<typeof parseLocalDate>>,
+  existingBooking?: { id: string; durationMinutes: number },
 ) {
-  const result = await getScheduleAvailability(database, businessId, serviceId, specialistId, date);
+  const result = await getScheduleAvailability(
+    database,
+    businessId,
+    serviceId,
+    specialistId,
+    date,
+    existingBooking?.durationMinutes,
+  );
   if (result.error) {
     return result;
   }
@@ -84,6 +93,7 @@ export async function getBookingAvailability(
     specialistId,
     first.startsAt,
     last.endsAt,
+    existingBooking?.id,
   );
   const freeSlots = candidates.filter(
     (slot) =>
