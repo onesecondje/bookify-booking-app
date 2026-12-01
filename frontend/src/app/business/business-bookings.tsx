@@ -2,6 +2,7 @@ import { BookingFilter } from '@/enums/booking-filter.enum';
 import { BookingPeriod } from '@/enums/booking-period.enum';
 import { getBusinessBookings } from '@/lib/business-bookings';
 import { getBusinessSchedule } from '@/lib/business-schedule';
+import { getBusinessServices } from '@/lib/business-services';
 import type { BusinessBooking } from '@/lib/types/business-bookings.types';
 import { isLocalDate } from '@/lib/validation/local-date';
 import { isUuid } from '@/lib/validation/uuid';
@@ -9,6 +10,7 @@ import Link from 'next/link';
 import styles from './business-bookings.module.css';
 import { CancelBookingForm } from './cancel-booking-form';
 import { bookingFilters } from './constants/booking-filters';
+import { ManualBookingForm } from './manual-booking-form';
 import { ReviewBookingForm } from './review-booking-form';
 import type { BusinessDashboardQuery } from './types/business-dashboard.types';
 
@@ -40,7 +42,7 @@ export async function BusinessBookings({
   const history = period === BookingPeriod.History;
   const today = period === BookingPeriod.Today;
   const title = history ? 'Booking history' : today ? 'Today’s bookings' : 'Upcoming bookings';
-  const [bookingPage, schedule] = await Promise.all([
+  const [bookingPage, schedule, services] = await Promise.all([
     getBusinessBookings({
       filter: activeFilter.value,
       period,
@@ -48,6 +50,7 @@ export async function BusinessBookings({
       specialistId: bookingSpecialist,
     }),
     getBusinessSchedule(),
+    getBusinessServices(),
   ]);
   function bookingQuery(filter: BookingFilter, targetPeriod: BookingPeriod, after?: string) {
     const query = new URLSearchParams();
@@ -94,6 +97,7 @@ export async function BusinessBookings({
   return (
     <>
       <h1>{title}</h1>
+      <ManualBookingForm services={services} />
       <nav className={styles.bookingFilters} aria-label="Booking period">
         <Link
           href={bookingPageHref(activeFilter.value, BookingPeriod.Today)}

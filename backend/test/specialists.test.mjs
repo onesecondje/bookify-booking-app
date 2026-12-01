@@ -1502,6 +1502,103 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       ]);
     });
 
+    await t.test('staff create confirmed bookings using the same slots as guests', async () => {
+      const { id: specialistId } = await prisma.specialist.create({
+        data: { businessId: business.id, name: 'Manual booking specialist' },
+      });
+      await prisma.specialistService.create({
+        data: { businessId: business.id, serviceId: service.id, specialistId },
+      });
+      await prisma.specialistWorkingPeriod.create({
+        data: {
+          businessId: business.id,
+          specialistId,
+          weekday: 2,
+          startMinute: 540,
+          endMinute: 720,
+        },
+      });
+      const date = '2099-01-06';
+      const payload = {
+        serviceId: service.id,
+        specialistId,
+        date,
+        startsAt: `${date}T08:00:00Z`,
+        customerName: '  Sample Client  ',
+        customerPhone: '+1 (202) 555-0123',
+      };
+      const requestBooking = (path, body, authorization) =>
+        globalThis.fetch(`${origin}/api/businesses/${path}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authorization && { Authorization: authorization }),
+          },
+          body: JSON.stringify(body),
+        });
+      const manage = (body = payload, target = business.id) =>
+        requestBooking(`${target}/bookings`, body, `Bearer ${token}`);
+      const guest = (body) =>
+        requestBooking(
+          `${business.id}/services/${service.id}/specialists/${specialistId}/bookings`,
+          body,
+        );
+      assert.equal((await requestBooking(`${business.id}/bookings`, payload)).status, 401);
+      assert.equal((await manage(payload, other.id)).status, 403);
+      assert.equal((await manage({ ...payload, customerPhone: 'invalid' })).status, 400);
+      assert.equal((await manage({ ...payload, serviceId: foreign.id })).status, 404);
+      assert.equal((await manage({ ...payload, specialistId: foreignSpecialist.id })).status, 404);
+      assert.equal((await manage({ ...payload, specialistId: disabled.id })).status, 404);
+      assert.equal(
+        (await manage({ ...payload, date: '2000-01-04', startsAt: '2000-01-04T08:00:00Z' })).status,
+        409,
+      );
+      assert.equal((await manage({ ...payload, startsAt: `${date}T11:00:00Z` })).status, 409);
+
+      const before = Date.now();
+      const manual = await manage({ ...payload, approvedAt: null, businessId: other.id });
+      assert.equal(manual.status, 201);
+      const { booking } = await manual.json();
+      const saved = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+      assert.equal(saved.businessId, business.id);
+      assert.ok(saved.approvedAt?.getTime() >= before && saved.approvedAt.getTime() <= Date.now());
+      assert.equal(saved.cancelledAt, null);
+      assert.equal(saved.customerName, 'Sample Client');
+      assert.equal(saved.customerPhone, '+12025550123');
+      assert.equal(await (await manage()).status, 409);
+
+      const publicResult = await guest({
+        ...payload,
+        startsAt: `${date}T08:30:00Z`,
+        approvedAt: new Date().toISOString(),
+      });
+      assert.equal(publicResult.status, 201);
+      const { booking: publicBooking } = await publicResult.json();
+      assert.equal(
+        (await prisma.booking.findUniqueOrThrow({ where: { id: publicBooking.id } })).approvedAt,
+        null,
+      );
+      const confirmed = await globalThis.fetch(
+        `${origin}/api/businesses/${business.id}/bookings?bookingStatus=confirmed&specialistId=${specialistId}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      assert.equal(confirmed.status, 200);
+      assert.deepEqual(
+        (await confirmed.json()).bookings.map(({ id }) => id),
+        [booking.id],
+      );
+
+      const contestedSlot = { ...payload, startsAt: `${date}T09:00:00Z` };
+      const concurrent = await Promise.all([manage(contestedSlot), guest(contestedSlot)]);
+      assert.deepEqual(concurrent.map(({ status }) => status).sort(), [201, 409]);
+      assert.equal(
+        await prisma.booking.count({
+          where: { specialistId, startsAt: new Date(contestedSlot.startsAt) },
+        }),
+        1,
+      );
+    });
+
     await t.test(
       'database failures stay generic and UUID validation needs no database query',
       async (context) => {

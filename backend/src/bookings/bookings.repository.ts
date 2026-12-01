@@ -147,6 +147,7 @@ export async function insertBooking(
     customerPhone,
   }: BookingSelection & BookingContact,
   { startsAt, endsAt }: ScheduleSlot,
+  approvedAt: Date | null,
 ): Promise<CreatedBooking | undefined> {
   try {
     return await database.booking.create({
@@ -158,6 +159,7 @@ export async function insertBooking(
         endsAt: new Date(endsAt),
         customerName,
         customerPhone,
+        approvedAt,
       },
       select: {
         id: true,

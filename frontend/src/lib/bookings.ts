@@ -1,6 +1,7 @@
 import 'server-only';
 import { BookingConfirmationStatus } from '../enums/booking-confirmation-status.enum';
 import { parseBookingContactError, parseBookingId } from './bookings.schema';
+import { businessApiRequest } from './business-api-request';
 import { getCatalogueConfig } from './config';
 import type {
   BookingConfirmationResult,
@@ -11,9 +12,10 @@ import { isLocalDate } from './validation/local-date';
 import { isUtcInstant } from './validation/utc-instant';
 import { isUuid } from './validation/uuid';
 
-export async function createBooking(
+async function submitBooking(
   selection: BookingSelection,
   contact: BookingContact,
+  managed: boolean,
 ): Promise<BookingConfirmationResult> {
   const { serviceId, specialistId, date, startsAt } = selection;
   if (
@@ -26,17 +28,22 @@ export async function createBooking(
   }
 
   try {
-    const { apiOrigin, businessId } = getCatalogueConfig();
-    const url = new URL(
-      `/api/businesses/${businessId}/services/${serviceId}/specialists/${specialistId}/bookings`,
-      apiOrigin,
-    );
+    const { apiOrigin, businessId: catalogueBusinessId } = getCatalogueConfig();
+    const business = managed ? businessApiRequest('bookings') : undefined;
+    const businessId = business?.businessId ?? catalogueBusinessId;
+    const url =
+      business?.url ??
+      new URL(
+        `/api/businesses/${businessId}/services/${serviceId}/specialists/${specialistId}/bookings`,
+        apiOrigin,
+      );
     const response = await fetch(url, {
+      ...business?.options,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date, startsAt, ...contact }),
+      headers: { ...business?.options.headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(managed ? { ...selection, ...contact } : { date, startsAt, ...contact }),
       cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
+      signal: business?.options.signal ?? AbortSignal.timeout(5000),
     });
 
     if (response.status === 409) {
@@ -60,4 +67,12 @@ export async function createBooking(
     console.error('Unable to verify booking submission.');
     return { status: BookingConfirmationStatus.Unavailable };
   }
+}
+
+export function createBooking(selection: BookingSelection, contact: BookingContact) {
+  return submitBooking(selection, contact, false);
+}
+
+export function createManualBooking(selection: BookingSelection, contact: BookingContact) {
+  return submitBooking(selection, contact, true);
 }

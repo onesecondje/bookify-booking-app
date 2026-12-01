@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { ApiErrorCode } from '../enums/api-error-code.enum.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { isUuid } from '../validation/uuid.js';
+import { parseBookingDetails } from './booking-request.schema.js';
 import { findBusinessBookings, updateUpcomingBusinessBooking } from './bookings.repository.js';
+import { createBooking } from './bookings.service.js';
 import { requireBusinessAccess } from './business-booking-access.js';
 import { BookingPeriod } from './enums/booking-period.enum.js';
 import { BusinessBookingAction } from './enums/business-booking-action.enum.js';
@@ -16,6 +18,39 @@ export function createBusinessBookingsRouter(
   const router = Router();
 
   router.use('/businesses/:businessId/bookings', requireBusinessAccess(access));
+
+  router.post('/businesses/:businessId/bookings', async (req, res) => {
+    const parsed = parseBookingDetails(req.body);
+    if (parsed.error) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+
+    const { serviceId, specialistId } = req.body as Record<string, unknown>;
+    if (!isUuid(serviceId) || !isUuid(specialistId)) {
+      const error = !isUuid(serviceId)
+        ? { code: ApiErrorCode.InvalidServiceId, message: 'serviceId must be a valid UUID.' }
+        : { code: ApiErrorCode.InvalidSpecialistId, message: 'specialistId must be a valid UUID.' };
+      res.status(400).json({ error });
+      return;
+    }
+
+    const result = await createBooking(
+      database,
+      {
+        businessId: req.params.businessId.toLowerCase(),
+        serviceId: serviceId.toLowerCase(),
+        specialistId: specialistId.toLowerCase(),
+        ...parsed.details,
+      },
+      new Date(),
+    );
+    if (result.status === 201) {
+      res.status(201).json({ booking: result.booking });
+      return;
+    }
+    res.status(result.status).json({ error: result.error });
+  });
 
   router.get('/businesses/:businessId/bookings', async (req, res) => {
     const {

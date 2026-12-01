@@ -13,6 +13,7 @@ export function businessApiRequest(
   }
 
   return {
+    businessId,
     url: new URL(`/api/businesses/${businessId}/${resource}`, apiOrigin),
     options: {
       headers: { Authorization: `Bearer ${token}` },

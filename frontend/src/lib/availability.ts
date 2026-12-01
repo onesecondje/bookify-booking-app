@@ -10,6 +10,7 @@ export async function getSpecialistAvailability(
   serviceId: string,
   specialistId: string,
   date: string,
+  managedBusinessId?: string,
 ): Promise<AvailabilityResult> {
   if (!isUuid(serviceId)) {
     return { status: AvailabilityLoadStatus.InvalidServiceId };
@@ -24,7 +25,7 @@ export async function getSpecialistAvailability(
   try {
     const { apiOrigin, businessId } = getCatalogueConfig();
     const url = new URL(
-      `/api/businesses/${businessId}/services/${serviceId}/specialists/${specialistId}/availability`,
+      `/api/businesses/${managedBusinessId ?? businessId}/services/${serviceId}/specialists/${specialistId}/availability`,
       apiOrigin,
     );
     url.searchParams.set('date', date);

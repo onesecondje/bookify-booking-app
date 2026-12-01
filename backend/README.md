@@ -381,6 +381,21 @@ Contact details are stored on the booking and omitted from the public response.
 
 ## Business booking list
 
+### Create a confirmed booking
+
+`POST /api/businesses/:businessId/bookings` requires the managed business
+Bearer token. The JSON body contains `serviceId`, `specialistId`, `date`,
+`startsAt`, `customerName`, and `customerPhone`. The endpoint uses the same
+contact and slot validation as public booking creation. It returns
+`201 { booking }` for a confirmed booking or `409` when the selected slot is
+unavailable or conflicts with another booking.
+
+The server sets `approvedAt` in the same insert that reserves the slot. The
+public endpoint leaves it unset, so public requests still require review.
+Both flows use the existing PostgreSQL constraint for overlapping bookings.
+
+### List and manage bookings
+
 `GET /api/businesses/:businessId/bookings` requires an
 `Authorization: Bearer <token>` header. Set `BOOKIFY_MANAGED_BUSINESS_ID` and
 `BOOKIFY_BUSINESS_BOOKINGS_TOKEN` in the backend environment to configure one

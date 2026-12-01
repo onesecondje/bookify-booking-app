@@ -4,7 +4,11 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import { insertBooking } from './bookings.repository.js';
 import type { BookingRequest } from './types/booking.types.js';
 
-export async function createBooking(database: PrismaClient, request: BookingRequest) {
+export async function createBooking(
+  database: PrismaClient,
+  request: BookingRequest,
+  approvedAt: Date | null = null,
+) {
   const { businessId, serviceId, specialistId, date, startsAt } = request;
   const result = await getScheduleAvailability(database, businessId, serviceId, specialistId, date);
   if (result.error) {
@@ -22,7 +26,7 @@ export async function createBooking(database: PrismaClient, request: BookingRequ
     } as const;
   }
 
-  const booking = await insertBooking(database, request, slot);
+  const booking = await insertBooking(database, request, slot, approvedAt);
   if (!booking) {
     return {
       status: 409,
