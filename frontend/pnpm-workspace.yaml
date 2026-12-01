@@ -1,3 +1,4 @@
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+allowBuilds:
+  '@astryxdesign/core': false
+  sharp: false
+  unrs-resolver: false
