@@ -1,5 +1,7 @@
 'use client';
 
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { Button } from '@astryxdesign/core/Button';
 import { useActionState, useId, useState } from 'react';
 import styles from '../dashboard.module.css';
 import { saveScheduleOverride } from './schedule-override.actions';
@@ -26,30 +28,44 @@ export function ScheduleOverrideForm({
 
   return (
     <form className={styles.overrideForm} action={action}>
-      <label>
-        Working hours for {date}
-        <textarea
-          name="hours"
-          rows={3}
-          maxLength={20000}
-          aria-describedby={hintId}
-          value={hours}
-          onChange={(event) => setHours(event.target.value)}
-          disabled={pending}
-        />
-      </label>
+      <TextArea
+        label={'Working hours for ' + date}
+        htmlName="hours"
+        rows={3}
+        htmlMaxLength={20000}
+        aria-describedby={hintId}
+        value={hours}
+        onChange={setHours}
+        isDisabled={pending}
+        width="100%"
+      />
       <p id={hintId}>Enter one interval per line, for example 09:00-13:00.</p>
       <div className={styles.overrideActions}>
-        <button type="submit" name="intent" value="hours" disabled={pending}>
-          Save hours
-        </button>
-        <button type="submit" name="intent" value="day-off" disabled={pending}>
-          Mark day off
-        </button>
+        <Button
+          type="submit"
+          name="intent"
+          value="hours"
+          isDisabled={pending}
+          variant="secondary"
+          label="Save hours"
+        />
+        <Button
+          type="submit"
+          name="intent"
+          value="day-off"
+          isDisabled={pending}
+          variant="destructive"
+          label="Mark day off"
+        />
         {hasOverride && (
-          <button type="submit" name="intent" value="weekly" disabled={pending}>
-            Restore weekly hours
-          </button>
+          <Button
+            type="submit"
+            name="intent"
+            value="weekly"
+            isDisabled={pending}
+            variant="secondary"
+            label="Restore weekly hours"
+          />
         )}
       </div>
       {pending && <p role="status">Saving…</p>}

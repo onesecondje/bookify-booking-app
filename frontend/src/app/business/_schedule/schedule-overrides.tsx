@@ -1,3 +1,6 @@
+import { DateField } from '@/shared/ui/date-field';
+import { FormSelector } from '@/shared/ui/form-selector';
+import { Button } from '@astryxdesign/core/Button';
 import { getScheduleOverride } from './business-schedule.api';
 import styles from '../dashboard.module.css';
 import { ScheduleOverrideForm } from './schedule-override-form';
@@ -28,25 +31,20 @@ export async function ScheduleOverrides({
           {Array.from(navigationParams, ([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <label>
-            Specialist
-            <select name="specialistId" defaultValue={specialist?.id ?? ''} required>
-              <option value="" disabled>
-                Choose a specialist
-              </option>
-              {specialists.map(({ id, name, isActive }) => (
-                <option key={id} value={id}>
-                  {name}
-                  {isActive ? '' : ' (inactive)'}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Date
-            <input type="date" name="overrideDate" defaultValue={date} required />
-          </label>
-          <button type="submit">Show date</button>
+          <FormSelector
+            key={specialist?.id ?? ''}
+            label="Specialist"
+            htmlName="specialistId"
+            defaultValue={specialist?.id}
+            placeholder="Choose a specialist"
+            options={specialists.map(({ id, name, isActive }) => ({
+              value: id,
+              label: isActive ? name : name + ' (inactive)',
+            }))}
+            isRequired
+          />
+          <DateField key={date ?? ''} label="Date" name="overrideDate" defaultValue={date} />
+          <Button type="submit" variant="secondary" label="Show date" />
         </form>
       ) : (
         <p role="status">{result ? 'No specialists.' : 'The specialist list is unavailable.'}</p>

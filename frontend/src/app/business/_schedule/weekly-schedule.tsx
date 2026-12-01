@@ -1,3 +1,13 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
+import { FormSelector } from '@/shared/ui/form-selector';
+import { Button } from '@astryxdesign/core/Button';
 import styles from '../dashboard.module.css';
 import { weekdays } from './constants/weekdays';
 import type { WeeklyScheduleProps } from './types/schedule-forms.types';
@@ -22,45 +32,44 @@ export function WeeklySchedule({
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           {overrideDate && <input type="hidden" name="overrideDate" value={overrideDate} />}
-          <label>
-            Specialist
-            <select name="specialistId" defaultValue={schedule?.id ?? ''} required>
-              <option value="" disabled>
-                Choose a specialist
-              </option>
-              {specialists.map(({ id, name, isActive }) => (
-                <option key={id} value={id}>
-                  {name}
-                  {isActive ? '' : ' (inactive)'}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit">Show schedule</button>
+          <FormSelector
+            key={schedule?.id ?? ''}
+            label="Specialist"
+            htmlName="specialistId"
+            defaultValue={schedule?.id}
+            placeholder="Choose a specialist"
+            options={specialists.map(({ id, name, isActive }) => ({
+              value: id,
+              label: isActive ? name : name + ' (inactive)',
+            }))}
+            isRequired
+          />
+          <Button type="submit" variant="secondary" label="Show schedule" />
         </form>
       )}
       {result === null ? (
         <p role="status">The weekly schedule is unavailable. Refresh the page to try again.</p>
       ) : schedule ? (
-        <table className={styles.table} aria-labelledby="schedule-title">
+        <Table className={styles.table} aria-labelledby="schedule-title">
           <caption>
             {schedule.name} · {schedule.timeZone}
           </caption>
-          <thead>
-            <tr>
-              <th scope="col">Day</th>
-              <th scope="col">Working hours</th>
-            </tr>
-          </thead>
-          <tbody>
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell scope="col">Day</TableHeaderCell>
+              <TableHeaderCell scope="col">Working hours</TableHeaderCell>
+              <TableHeaderCell scope="col">Actions</TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {weekdays.map((day, index) => {
               const periods = schedule.workingPeriods.filter(
                 ({ weekday }) => weekday === index + 1,
               );
               return (
-                <tr key={day}>
-                  <th scope="row">{day}</th>
-                  <td>
+                <TableRow key={day}>
+                  <TableHeaderCell scope="row">{day}</TableHeaderCell>
+                  <TableCell>
                     {periods.length
                       ? periods
                           .map(
@@ -69,6 +78,8 @@ export function WeeklySchedule({
                           )
                           .join(', ')
                       : 'Day off'}
+                  </TableCell>
+                  <TableCell>
                     <WorkingDayForm
                       key={schedule.id}
                       specialistId={schedule.id}
@@ -81,12 +92,12 @@ export function WeeklySchedule({
                         )
                         .join('\n')}
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       ) : specialists.length > 0 ? (
         <p role="status">This specialist is unavailable. Choose a specialist from the list.</p>
       ) : (

@@ -1,5 +1,9 @@
 'use client';
 
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Selector } from '@astryxdesign/core/Selector';
+import { DateField } from '@/shared/ui/date-field';
+import { Button } from '@astryxdesign/core/Button';
 import { ModalDialog } from '@/shared/ui/modal-dialog';
 import { AvailabilityLoadStatus } from '@/shared/booking/enums/availability-load-status.enum';
 import { BookingConfirmationStatus } from '@/shared/booking/enums/booking-confirmation-status.enum';
@@ -115,98 +119,74 @@ export function ManualBookingForm({ services }: ManualBookingFormProps) {
         {bookableServices?.length ? (
           <form className={styles.createForm} method="post" onSubmit={book}>
             <fieldset disabled={pending}>
-              <label>
-                Service
-                <select
-                  value={selection.serviceId}
-                  onChange={(event) =>
-                    changeSelection({ serviceId: event.target.value, specialistId: '' })
-                  }
-                  required
-                >
-                  <option value="">Choose a service</option>
-                  {bookableServices.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Specialist
-                <select
-                  value={selection.specialistId}
-                  onChange={(event) => changeSelection({ specialistId: event.target.value })}
-                  disabled={!specialists?.length}
-                  required
-                >
-                  <option value="">Choose a specialist</option>
-                  {specialists?.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Date
-                <input
-                  type="date"
-                  value={selection.date}
-                  onChange={(event) => changeSelection({ date: event.target.value })}
-                  required
-                />
-              </label>
-              <button
+              <Selector
+                label="Service"
+                placeholder="Choose a service"
+                value={selection.serviceId}
+                onChange={(serviceId) => changeSelection({ serviceId, specialistId: '' })}
+                options={bookableServices.map(({ id, name }) => ({ value: id, label: name }))}
+                isRequired
+              />
+              <Selector
+                label="Specialist"
+                placeholder="Choose a specialist"
+                value={selection.specialistId}
+                onChange={(specialistId) => changeSelection({ specialistId })}
+                options={specialists?.map(({ id, name }) => ({ value: id, label: name })) ?? []}
+                isDisabled={!specialists?.length}
+                isRequired
+              />
+              <DateField
+                label="Date"
+                value={selection.date}
+                onChange={(date) => changeSelection({ date })}
+              />
+              <Button
                 type="button"
                 onClick={showTimes}
-                disabled={!selection.specialistId || !selection.date}
-              >
-                Show available times
-              </button>
+                isDisabled={!selection.specialistId || !selection.date}
+                variant="secondary"
+                label="Show available times"
+              />
               {availability &&
                 (availability.slots.length ? (
-                  <label>
-                    Time ({availability.timeZone})
-                    <select
-                      value={startsAt}
-                      onChange={(event) => setStartsAt(event.target.value)}
-                      required
-                    >
-                      <option value="">Choose a time</option>
-                      {availability.slots.map(({ startsAt: instant }, index) => (
-                        <option key={instant} value={instant}>
-                          {timeLabels[index]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Selector
+                    label={'Time (' + availability.timeZone + ')'}
+                    placeholder="Choose a time"
+                    value={startsAt}
+                    onChange={setStartsAt}
+                    options={availability.slots.map(({ startsAt: instant }, index) => ({
+                      value: instant,
+                      label: timeLabels[index],
+                    }))}
+                    isRequired
+                  />
                 ) : (
                   <p role="status">No available times on this date.</p>
                 ))}
-              <label>
-                Client name
-                <input
-                  name="customerName"
-                  maxLength={100}
-                  value={customerName}
-                  onChange={(event) => setCustomerName(event.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                Client phone
-                <input
-                  type="tel"
-                  name="customerPhone"
-                  value={customerPhone}
-                  onChange={(event) => setCustomerPhone(event.target.value)}
-                  required
-                />
-              </label>
-              <button type="submit" disabled={!startsAt}>
-                Confirm booking
-              </button>
+              <TextInput
+                {...{ required: true, maxLength: 100 }}
+                label="Client name"
+                htmlName="customerName"
+                value={customerName}
+                onChange={setCustomerName}
+                isRequired
+              />
+              <TextInput
+                {...{ required: true }}
+                label="Client phone"
+                type="tel"
+                htmlName="customerPhone"
+                value={customerPhone}
+                onChange={setCustomerPhone}
+                isRequired
+              />
+              <Button
+                type="submit"
+                isDisabled={!startsAt}
+                variant="secondary"
+                label="Confirm booking"
+              />
             </fieldset>
             {pending && <p role="status">Please wait…</p>}
             {error && <p role="alert">{error}</p>}

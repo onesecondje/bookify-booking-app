@@ -1,3 +1,11 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import { getBusinessSchedule } from '../_schedule/business-schedule.api';
 import { getBusinessServices } from './business-services.api';
 import styles from '../dashboard.module.css';
@@ -25,36 +33,36 @@ export async function BusinessServices() {
           <p>No services yet.</p>
         ) : (
           <div className={styles.tableScroll}>
-            <table className={styles.table} aria-labelledby="business-services-title">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Duration</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Assigned specialists</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={styles.table} aria-labelledby="business-services-title">
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell scope="col">Name</TableHeaderCell>
+                  <TableHeaderCell scope="col">Duration</TableHeaderCell>
+                  <TableHeaderCell scope="col">Status</TableHeaderCell>
+                  <TableHeaderCell scope="col">Assigned specialists</TableHeaderCell>
+                  <TableHeaderCell scope="col">Actions</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {services.map((service) => (
-                  <tr key={service.id}>
-                    <th scope="row">{service.name}</th>
-                    <td>{service.durationMinutes} min</td>
-                    <td>{service.isActive ? 'Active' : 'Inactive'}</td>
-                    <td>
+                  <TableRow key={service.id}>
+                    <TableHeaderCell scope="row">{service.name}</TableHeaderCell>
+                    <TableCell>{service.durationMinutes} min</TableCell>
+                    <TableCell>{service.isActive ? 'Active' : 'Inactive'}</TableCell>
+                    <TableCell>
                       {service.specialists.length
                         ? service.specialists
                             .map(({ name, isActive }) => (isActive ? name : `${name} (inactive)`))
                             .join(', ')
                         : 'Unassigned'}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <ServiceEditForm service={service} specialists={specialists} />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </section>

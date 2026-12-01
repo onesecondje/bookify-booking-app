@@ -1,49 +1,85 @@
 'use client';
 
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { authenticateOwner } from './owner.actions';
-import styles from './owner-forms.module.css';
 import type { OwnerAuthFormProps } from './types/owner-forms.types';
 
 export function OwnerAuthForm({ mode }: OwnerAuthFormProps) {
   const registering = mode === 'register';
   const [message, action, pending] = useActionState(authenticateOwner.bind(null, mode), null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  // Astryx uses isRequired for its label. Native constraints reach the input via rest props.
+  const emailConstraints = { required: true, maxLength: 254 };
+  const passwordConstraints = {
+    required: true,
+    minLength: registering ? 12 : undefined,
+    maxLength: 128,
+  };
+
   return (
-    <section className={styles.card}>
-      <h1>{registering ? 'Create your owner account' : 'Sign in to your business'}</h1>
-      <form className={styles.form} action={action}>
-        <label>
-          Email
-          <input type="email" name="email" autoComplete="email" maxLength={254} required />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            name="password"
-            autoComplete={registering ? 'new-password' : 'current-password'}
-            minLength={registering ? 12 : undefined}
-            maxLength={128}
-            aria-describedby={registering ? 'owner-password-hint' : undefined}
-            required
+    <main className="min-h-dvh bg-body px-4 py-6 text-primary sm:px-8 sm:py-10 [font-family:var(--font-family-body)]">
+      <Link className="text-sm font-semibold underline underline-offset-4" href="/">
+        Bookify home
+      </Link>
+      <section
+        aria-labelledby="owner-auth-title"
+        className="mx-auto mt-8 grid w-full max-w-md gap-6 rounded-lg border border-solid border-border bg-surface p-6 shadow-sm sm:mt-14 sm:p-8"
+      >
+        <h1
+          id="owner-auth-title"
+          className="text-2xl leading-tight font-semibold tracking-tight sm:text-3xl"
+        >
+          {registering ? 'Create your owner account' : 'Sign in to your business'}
+        </h1>
+        <form className="grid gap-5" action={action} aria-busy={pending}>
+          <TextInput
+            {...emailConstraints}
+            type="email"
+            label="Email"
+            htmlName="email"
+            autoComplete="email"
+            value={email}
+            onChange={setEmail}
+            isRequired
+            width="100%"
           />
-          {registering && <small id="owner-password-hint">Use at least 12 characters.</small>}
-        </label>
-        {message && <p role="alert">{message}</p>}
-        <button type="submit" disabled={pending}>
-          {registering ? 'Create account' : 'Sign in'}
-        </button>
-      </form>
-      {registering ? (
-        <p>
-          Already have an account? <Link href="/business">Sign in</Link>
+          <TextInput
+            {...passwordConstraints}
+            type="password"
+            label="Password"
+            htmlName="password"
+            autoComplete={registering ? 'new-password' : 'current-password'}
+            description={registering ? 'Use at least 12 characters.' : undefined}
+            value={password}
+            onChange={setPassword}
+            isRequired
+            width="100%"
+          />
+          {message && <Banner status="error" title={message} role="alert" />}
+          <Button
+            type="submit"
+            variant="primary"
+            label={registering ? 'Create account' : 'Sign in'}
+            isLoading={pending}
+            width="100%"
+          />
+        </form>
+        <p className="flex flex-wrap gap-x-1 text-sm text-secondary">
+          {registering ? 'Already have an account?' : 'New to Bookify?'}
+          <Link
+            className="font-semibold text-primary underline underline-offset-4"
+            href={registering ? '/business' : '/business?mode=register'}
+          >
+            {registering ? 'Sign in' : 'Create an owner account'}
+          </Link>
         </p>
-      ) : (
-        <p>
-          New to Bookify? <Link href="/business?mode=register">Create an owner account</Link>
-        </p>
-      )}
-    </section>
+      </section>
+    </main>
   );
 }

@@ -1,3 +1,4 @@
+import { Button } from '@astryxdesign/core/Button';
 import Link from 'next/link';
 import { publicBookingPath } from '@/shared/booking/public-booking-path';
 import { signOutOwner } from './_account/owner.actions';
@@ -18,14 +19,7 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
   const session = await getOwnerSession();
   if (!session) {
     const mode = query.mode === 'register' ? 'register' : 'login';
-    return (
-      <main className={styles.dashboard}>
-        <Link className={styles.backLink} href="/">
-          Bookify home
-        </Link>
-        <OwnerAuthForm key={mode} mode={mode} />
-      </main>
-    );
+    return <OwnerAuthForm key={mode} mode={mode} />;
   }
 
   const { business } = session;
@@ -37,9 +31,7 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
             Bookify home
           </Link>
           <form action={signOutOwner}>
-            <button type="submit" className={styles.signOut}>
-              Sign out
-            </button>
+            <Button type="submit" variant="secondary" label="Sign out" />
           </form>
         </div>
         {query.signOutFailed === '1' && <p role="alert">Could not sign out. Try again.</p>}
@@ -71,9 +63,7 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
           Public booking page
         </Link>
         <form action={signOutOwner}>
-          <button type="submit" className={styles.signOut}>
-            Sign out
-          </button>
+          <Button type="submit" variant="secondary" label="Sign out" />
         </form>
       </div>
       {query.signOutFailed === '1' && <p role="alert">Could not sign out. Try again.</p>}

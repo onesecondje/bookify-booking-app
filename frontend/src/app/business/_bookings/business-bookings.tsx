@@ -1,3 +1,13 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
+import { FormSelector } from '@/shared/ui/form-selector';
+import { Button } from '@astryxdesign/core/Button';
 import { BookingFilter } from './enums/booking-filter.enum';
 import { BookingPeriod } from './enums/booking-period.enum';
 import { getBusinessBookings } from './business-bookings.api';
@@ -127,27 +137,24 @@ export async function BusinessBookings({
           {Array.from(specialistFilterParams, ([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <label>
-            Booking specialist
-            <select
-              key={bookingSpecialist ?? ''}
-              name="bookingSpecialistId"
-              defaultValue={bookingSpecialist ?? ''}
-            >
-              <option value="">All specialists</option>
-              {bookingSpecialist &&
-                !schedule.specialists.some(({ id }) => id === bookingSpecialist) && (
-                  <option value={bookingSpecialist}>Unavailable specialist</option>
-                )}
-              {schedule.specialists.map(({ id, name, isActive }) => (
-                <option key={id} value={id}>
-                  {name}
-                  {isActive ? '' : ' (inactive)'}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit">Apply specialist filter</button>
+          <FormSelector
+            key={bookingSpecialist ?? ''}
+            label="Booking specialist"
+            htmlName="bookingSpecialistId"
+            defaultValue={bookingSpecialist}
+            options={[
+              { value: '', label: 'All specialists' },
+              ...(bookingSpecialist &&
+              !schedule.specialists.some(({ id }) => id === bookingSpecialist)
+                ? [{ value: bookingSpecialist, label: 'Unavailable specialist' }]
+                : []),
+              ...schedule.specialists.map(({ id, name, isActive }) => ({
+                value: id,
+                label: isActive ? name : name + ' (inactive)',
+              })),
+            ]}
+          />
+          <Button type="submit" variant="secondary" label="Apply specialist filter" />
         </form>
       )}
       <nav className={styles.bookingFilters} aria-label="Booking status">
@@ -178,23 +185,23 @@ export async function BusinessBookings({
         </p>
       ) : (
         <div className={styles.tableScroll}>
-          <table className={styles.table} aria-label={title}>
-            <thead>
-              <tr>
-                <th scope="col">Time ({bookingPage.timeZone})</th>
-                <th scope="col">Service</th>
-                <th scope="col">Specialist</th>
-                <th scope="col">Customer</th>
-                <th scope="col">Phone</th>
-                <th scope="col">Status</th>
-                <th scope="col">Rejected or cancelled at</th>
-                {!history && <th scope="col">Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={styles.table} aria-label={title}>
+            <TableHeader>
+              <TableRow>
+                <TableHeaderCell scope="col">Time ({bookingPage.timeZone})</TableHeaderCell>
+                <TableHeaderCell scope="col">Service</TableHeaderCell>
+                <TableHeaderCell scope="col">Specialist</TableHeaderCell>
+                <TableHeaderCell scope="col">Customer</TableHeaderCell>
+                <TableHeaderCell scope="col">Phone</TableHeaderCell>
+                <TableHeaderCell scope="col">Status</TableHeaderCell>
+                <TableHeaderCell scope="col">Rejected or cancelled at</TableHeaderCell>
+                {!history && <TableHeaderCell scope="col">Actions</TableHeaderCell>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {bookingPage.bookings.map((booking) => (
-                <tr key={booking.id}>
-                  <td>
+                <TableRow key={booking.id}>
+                  <TableCell>
                     <time dateTime={booking.startsAt}>
                       {dateTime.format(new Date(booking.startsAt))}
                     </time>
@@ -202,13 +209,13 @@ export async function BusinessBookings({
                     <time dateTime={booking.endsAt}>
                       {dateTime.format(new Date(booking.endsAt))}
                     </time>
-                  </td>
-                  <td>{booking.service.name}</td>
-                  <td>{booking.specialist.name}</td>
-                  <td>{booking.customerName ?? 'Not provided'}</td>
-                  <td>{booking.customerPhone ?? 'Not provided'}</td>
-                  <td>{getBookingStatus(booking)}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{booking.service.name}</TableCell>
+                  <TableCell>{booking.specialist.name}</TableCell>
+                  <TableCell>{booking.customerName ?? 'Not provided'}</TableCell>
+                  <TableCell>{booking.customerPhone ?? 'Not provided'}</TableCell>
+                  <TableCell>{getBookingStatus(booking)}</TableCell>
+                  <TableCell>
                     {booking.cancelledAt ? (
                       <time dateTime={booking.cancelledAt}>
                         {dateTime.format(new Date(booking.cancelledAt))}
@@ -216,9 +223,9 @@ export async function BusinessBookings({
                     ) : (
                       '—'
                     )}
-                  </td>
+                  </TableCell>
                   {!history && (
-                    <td>
+                    <TableCell>
                       {!booking.cancelledAt &&
                         (Date.parse(booking.startsAt) > asOf ? (
                           booking.approvedAt ? (
@@ -235,12 +242,12 @@ export async function BusinessBookings({
                         ) : (
                           !booking.approvedAt && 'Review closed. The appointment time has passed.'
                         ))}
-                    </td>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
       {(bookingCursor || bookingPage?.nextCursor) && (

@@ -1,5 +1,8 @@
 'use client';
 
+import { Selector } from '@astryxdesign/core/Selector';
+import { DateField } from '@/shared/ui/date-field';
+import { Button } from '@astryxdesign/core/Button';
 import { ModalDialog } from '@/shared/ui/modal-dialog';
 import { formatSlotTimes } from '@/shared/booking/format-slot-times';
 import type { Availability } from '@/shared/booking/types/availability.types';
@@ -63,47 +66,46 @@ export function RescheduleBookingForm({ bookingId, expectedStartsAt }: Reschedul
         }}
       >
         <fieldset disabled={pending}>
-          <label>
-            New date
-            <input
-              type="date"
-              value={date}
-              required
-              onChange={(event) => {
-                setDate(event.target.value);
-                setStartsAt('');
-                setAvailability(null);
-                setError('');
-                setSaved(false);
-              }}
-            />
-          </label>
-          <button type="button" disabled={!date} onClick={showTimes}>
-            Show available times
-          </button>
+          <DateField
+            label="New date"
+            value={date}
+            onChange={(next) => {
+              setDate(next);
+              setStartsAt('');
+              setAvailability(null);
+              setError('');
+              setSaved(false);
+            }}
+          />
+          <Button
+            type="button"
+            isDisabled={!date}
+            onClick={showTimes}
+            variant="secondary"
+            label="Show available times"
+          />
           {availability &&
             (availability.slots.length ? (
-              <label>
-                New time ({availability.timeZone})
-                <select
-                  value={startsAt}
-                  required
-                  onChange={(event) => setStartsAt(event.target.value)}
-                >
-                  <option value="">Choose a time</option>
-                  {availability.slots.map(({ startsAt: instant }, index) => (
-                    <option key={instant} value={instant}>
-                      {labels[index]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Selector
+                label={'New time (' + availability.timeZone + ')'}
+                placeholder="Choose a time"
+                value={startsAt}
+                onChange={setStartsAt}
+                options={availability.slots.map(({ startsAt: instant }, index) => ({
+                  value: instant,
+                  label: labels[index],
+                }))}
+                isRequired
+              />
             ) : (
               <p role="status">No other available times on this date.</p>
             ))}
-          <button type="submit" disabled={!startsAt}>
-            Confirm new time
-          </button>
+          <Button
+            type="submit"
+            isDisabled={!startsAt}
+            variant="secondary"
+            label="Confirm new time"
+          />
         </fieldset>
         {pending && <p role="status">Please wait…</p>}
         {error && <p role="alert">{error}</p>}

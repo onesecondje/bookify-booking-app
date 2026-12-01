@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@astryxdesign/core/Button';
 import { useActionState } from 'react';
 import { cancelBooking } from './cancel-booking.actions';
 import type { CancelBookingFormProps } from './types/booking-forms.types';
@@ -15,9 +16,12 @@ export function CancelBookingForm({ bookingId }: CancelBookingFormProps) {
         }
       }}
     >
-      <button type="submit" disabled={pending}>
-        {pending ? 'Cancelling…' : 'Cancel booking'}
-      </button>
+      <Button
+        type="submit"
+        isDisabled={pending}
+        variant="destructive"
+        label={pending ? 'Cancelling…' : 'Cancel booking'}
+      />
       {error && <p role="alert">{error}</p>}
     </form>
   );

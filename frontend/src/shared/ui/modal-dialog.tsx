@@ -1,38 +1,25 @@
 'use client';
 
-import { useId, useRef } from 'react';
-import styles from './modal-dialog.module.css';
+import { Button } from '@astryxdesign/core/Button';
+import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
+import { useState } from 'react';
 import type { ModalDialogProps } from './types/modal-dialog.types';
 
-export function ModalDialog({ title, children }: ModalDialogProps) {
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+export function ModalDialog({ title, triggerLabel = title, children }: ModalDialogProps) {
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
-      <button ref={trigger} type="button" onClick={() => dialog.current?.showModal()}>
-        {title}
-      </button>
-      <dialog
-        ref={dialog}
-        className={styles.dialog}
-        aria-labelledby={titleId}
-        onClose={() => trigger.current?.focus()}
-      >
-        <header className={styles.header}>
-          <h2 id={titleId}>{title}</h2>
-          <button
-            type="button"
-            className={styles.closeButton}
-            aria-label="Close dialog"
-            onClick={() => dialog.current?.close()}
-          >
-            ×
-          </button>
-        </header>
-        {children}
-      </dialog>
+      <Button
+        type="button"
+        label={triggerLabel}
+        aria-label={title}
+        onClick={() => setIsOpen(true)}
+      />
+      <Dialog isOpen={isOpen} onOpenChange={setIsOpen} purpose="form" width={560} maxHeight="90dvh">
+        <DialogHeader title={title} onOpenChange={setIsOpen} />
+        <div className="mt-4">{children}</div>
+      </Dialog>
     </>
   );
 }

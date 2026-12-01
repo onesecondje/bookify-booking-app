@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@astryxdesign/core/Button';
 import { useActionState } from 'react';
 import { deactivateSpecialist } from './business-specialists.actions';
 import type {
@@ -26,9 +27,12 @@ export function DeactivateSpecialistForm({ specialistId }: DeactivateSpecialistF
         }
       }}
     >
-      <button type="submit" disabled={pending}>
-        {pending ? 'Deactivating…' : 'Deactivate'}
-      </button>
+      <Button
+        type="submit"
+        isDisabled={pending}
+        variant="destructive"
+        label={pending ? 'Deactivating…' : 'Deactivate'}
+      />
       {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
     </form>
   );

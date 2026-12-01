@@ -1,7 +1,9 @@
 'use client';
 
+import { TextArea } from '@astryxdesign/core/TextArea';
+import { Button } from '@astryxdesign/core/Button';
+import { ModalDialog } from '@/shared/ui/modal-dialog';
 import { useActionState, useId, useState } from 'react';
-import styles from '../dashboard.module.css';
 import type { WorkingDayFormProps } from './types/schedule-forms.types';
 import { saveWorkingDay } from './working-day.actions';
 
@@ -14,29 +16,31 @@ export function WorkingDayForm({ specialistId, weekday, day, initialHours }: Wor
   const hintId = useId();
 
   return (
-    <details className={styles.workingDayEditor}>
-      <summary>Edit {day}</summary>
-      <form action={action}>
-        <label>
-          Working hours for {day}
-          <textarea
-            name="hours"
-            aria-describedby={hintId}
-            rows={3}
-            value={hours}
-            onChange={(event) => setHours(event.target.value)}
-            disabled={pending}
-            maxLength={20000}
-          />
-        </label>
+    <ModalDialog title={`Edit ${day}`} triggerLabel="Edit">
+      <form className="grid gap-3" action={action}>
+        <TextArea
+          label={'Working hours for ' + day}
+          htmlName="hours"
+          rows={3}
+          htmlMaxLength={20000}
+          aria-describedby={hintId}
+          value={hours}
+          onChange={setHours}
+          isDisabled={pending}
+          width="100%"
+        />
         <p id={hintId}>
           Enter one interval per line, for example 09:00-13:00. Leave blank for a day off.
         </p>
-        <button type="submit" disabled={pending}>
-          {pending ? 'Saving…' : 'Save hours'}
-        </button>
+        <Button
+          className="justify-self-start"
+          type="submit"
+          isDisabled={pending}
+          variant="secondary"
+          label={pending ? 'Saving…' : 'Save hours'}
+        />
         {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
       </form>
-    </details>
+    </ModalDialog>
   );
 }

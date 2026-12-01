@@ -37,7 +37,7 @@ requests used by both guest and staff booking.
 
 ## Local development
 
-Use Node.js 24 or newer and pnpm (10.29.1 was used for the current lockfile).
+Use Node.js 24 or newer and pnpm (12.15.0 was used for the current lockfile).
 Run commands from the repository root:
 
 ```sh
@@ -73,6 +73,21 @@ not NEXT_PUBLIC variables. The three environment files have separate consumers:
 root .env for Compose, backend/.env for Express, frontend/.env.local for Next.js.
 In deployment, use an API address reachable from the Next.js host; loopback is
 only correct when both processes run on the same host/network namespace.
+
+## Styling
+
+The app layout provides the Astryx Neutral theme to public booking and the
+business dashboard. Use Astryx for controls, calendars, dialogs, disclosures,
+and tables. Use Tailwind utilities for layout and spacing, and Astryx tokens
+for colors and surfaces. CSS Modules can compose utilities with `@apply`
+for repeated classes and selectors.
+
+The shared date field submits the selected calendar day as `YYYY-MM-DD`,
+independent of how the field displays it. Hidden form inputs carry route
+parameters and selected specialist IDs to the existing server actions.
+
+The Tailwind theme bridge, prebuilt Astryx styles, and Bookify base styles
+are imported in `src/app/globals.css`.
 
 ## Data flow and states
 

@@ -1,3 +1,11 @@
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+} from '@astryxdesign/core/Table';
 import { getBusinessSpecialists } from './business-specialists.api';
 import styles from '../dashboard.module.css';
 import { DeactivateSpecialistForm } from './deactivate-specialist-form';
@@ -19,31 +27,31 @@ export async function BusinessSpecialists() {
               <p>No specialists yet.</p>
             ) : (
               <div className={styles.tableScroll}>
-                <table className={styles.table} aria-labelledby="business-specialists-title">
-                  <thead>
-                    <tr>
-                      <th scope="col">Name</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className={styles.table} aria-labelledby="business-specialists-title">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHeaderCell scope="col">Name</TableHeaderCell>
+                      <TableHeaderCell scope="col">Status</TableHeaderCell>
+                      <TableHeaderCell scope="col">Actions</TableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {specialists.map((specialist) => (
-                      <tr key={specialist.id}>
-                        <th scope="row">{specialist.name}</th>
-                        <td>{specialist.isActive ? 'Active' : 'Inactive'}</td>
-                        <td>
+                      <TableRow key={specialist.id}>
+                        <TableHeaderCell scope="row">{specialist.name}</TableHeaderCell>
+                        <TableCell>{specialist.isActive ? 'Active' : 'Inactive'}</TableCell>
+                        <TableCell>
                           <div className={styles.specialistActions}>
                             <SpecialistForm specialist={specialist} />
                             {specialist.isActive && (
                               <DeactivateSpecialistForm specialistId={specialist.id} />
                             )}
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             )}
           </>

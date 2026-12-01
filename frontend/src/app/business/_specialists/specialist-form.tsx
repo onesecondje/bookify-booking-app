@@ -1,5 +1,7 @@
 'use client';
 
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Button } from '@astryxdesign/core/Button';
 import { ModalDialog } from '@/shared/ui/modal-dialog';
 import { useActionState, useState } from 'react';
 import styles from '../dashboard.module.css';
@@ -20,22 +22,26 @@ export function SpecialistForm({ specialist }: SpecialistFormProps) {
   );
 
   const form = (
-    <form className={specialist ? undefined : styles.createForm} action={action}>
+    <form className={styles.createForm} action={action}>
       {!specialist && (
         <p>Assign services and set working hours to make the new specialist bookable.</p>
       )}
       <fieldset disabled={pending}>
-        <label>
-          Name
-          <input
-            name="name"
-            maxLength={100}
-            required
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-        <button type="submit">{specialist ? 'Save name' : 'Add specialist'}</button>
+        <TextInput
+          {...{ required: true, maxLength: 100 }}
+          label="Name"
+          htmlName="name"
+          value={name}
+          onChange={setName}
+          isRequired
+          width="100%"
+        />
+        <Button
+          type="submit"
+          variant="primary"
+          isLoading={pending}
+          label={specialist ? 'Save name' : 'Add specialist'}
+        />
       </fieldset>
       {state && <p role={state.saved ? 'status' : 'alert'}>{state.message}</p>}
     </form>
@@ -50,9 +56,8 @@ export function SpecialistForm({ specialist }: SpecialistFormProps) {
   }
 
   return (
-    <details className={styles.serviceEditor}>
-      <summary>Edit {specialist.name}</summary>
+    <ModalDialog title={`Edit ${specialist.name}`} triggerLabel="Edit">
       {form}
-    </details>
+    </ModalDialog>
   );
 }
