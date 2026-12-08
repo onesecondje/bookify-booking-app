@@ -2,10 +2,15 @@ import { Router } from 'express';
 import { ApiErrorCode } from '../enums/api-error-code.enum.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { isUuid } from '../validation/uuid.js';
-import { findPublicBusinessProfile } from './business-profile.repository.js';
+import { findPublicBusinessProfile, listPublicBusinesses } from './business-profile.repository.js';
 
 export function createBusinessProfileRouter(database: PrismaClient): Router {
   const router = Router();
+  router.get('/businesses', async (_req, res) => {
+    const businesses = await listPublicBusinesses(database);
+    res.json({ businesses });
+  });
+
   router.get('/businesses/:businessId', async (req, res) => {
     const { businessId } = req.params;
     if (!isUuid(businessId)) {

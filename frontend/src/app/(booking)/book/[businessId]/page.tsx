@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { isUuid } from '@/shared/validation/uuid';
 import styles from '../../_booking/booking-page.module.css';
@@ -15,6 +16,9 @@ export default async function PublicBookingPage({ params, searchParams }: Public
   const selectedBusinessId = businessId.toLowerCase();
   return (
     <>
+      <Link href="/" className={styles.directoryLink}>
+        All businesses
+      </Link>
       <Suspense
         fallback={
           <div className={styles.intro}>

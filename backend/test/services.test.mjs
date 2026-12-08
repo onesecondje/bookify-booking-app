@@ -131,6 +131,14 @@ test('GET business services HTTP contract', async (t) => {
       }
     });
 
+    await t.test('lists all businesses with only their IDs and names', async () => {
+      const response = await globalThis.fetch(`${origin}/api/businesses`);
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), {
+        businesses: [empty, inactiveOnly, other, business].map(({ id, name }) => ({ id, name })),
+      });
+    });
+
     await t.test('exposes only the selected business name and optional public phone', async () => {
       const profile = (id) => globalThis.fetch(`${origin}/api/businesses/${id}`);
       for (const [id, info] of [

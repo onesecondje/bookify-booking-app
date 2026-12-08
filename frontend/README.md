@@ -55,8 +55,9 @@ pnpm -C backend db:seed
 pnpm -C backend dev
 ```
 
-Open http://localhost:3000. Demo data displays Beard trim (15 minutes) and Haircut
-(30 minutes). Inactive Hair coloring is excluded by the API.
+Open http://localhost:3000 and choose **Bookify Demo Studio** from the business
+directory. It offers Beard trim (15 minutes) and Haircut (30 minutes).
+Inactive Hair coloring is excluded by the API.
 
 ## Server environment
 
@@ -66,7 +67,6 @@ The defaults work with the local seeded backend. Optionally copy .env.example to
 | Variable            | Default                              | Purpose                                                |
 | ------------------- | ------------------------------------ | ------------------------------------------------------ |
 | BACKEND_API_URL     | http://127.0.0.1:4000                | Backend origin reachable from the Next.js server       |
-| BOOKIFY_BUSINESS_ID | 10000000-0000-4000-8000-000000000001 | Business whose active services appear on the home page |
 
 Restart Next.js after changing environment configuration. These are server variables,
 not NEXT_PUBLIC variables. The three environment files have separate consumers:
@@ -215,8 +215,9 @@ Visit `/business`, select **Create an owner account**, and register with email
 and a password of at least 12 characters. Create a business with its name and
 time zone. Each account can create one business. The dashboard links to
 `/book/<business-id>`, where customers can book as guests.
-The existing demo business is still available at `/`. Businesses created
-before owner accounts were introduced remain unassigned to accounts.
+The directory at `/` includes all businesses, including the demo and businesses
+without services. Businesses created before owner accounts were introduced
+remain unassigned to accounts.
 
 Next.js stores the session in an HTTP-only cookie and sends the session token
 to Express when making dashboard requests. Use HTTPS outside local development.

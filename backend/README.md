@@ -160,16 +160,18 @@ are explicitly included in baseline SQL because Prisma schema cannot fully expre
 See [migration documentation](prisma/migrations/README.md) for baseline adoption,
 future migrations, transaction behavior, and integration tests.
 
-## Public business profile
+## Public business directory and profiles
+
+`GET /api/businesses` returns `{ businesses: [{ id, name }] }` in ascending
+name and ID order. It includes businesses with no services.
 
 `GET /api/businesses/:businessId` returns `{ business: { name, publicPhone } }`.
 The contact is a dedicated public business number. The endpoint does not read
 booking contacts or dashboard credentials. A missing business returns `404`.
 
-The `businesses.public_phone` column is nullable. Before the external pilot,
-set it for the business whose ID is configured in `BOOKIFY_BUSINESS_ID` on the
-frontend. Use the business's authorized public number with a leading `+`
-and 7 to 15 digits.
+The `businesses.public_phone` column is nullable. To show a phone number on a
+business's booking page, set it for that business ID. Use the business's
+authorized public number with a leading `+` and 7 to 15 digits.
 
 ```sql
 UPDATE businesses

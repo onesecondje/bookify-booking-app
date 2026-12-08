@@ -229,6 +229,28 @@ a.service:hover {
   font-size: 12px;
 }
 
+.businessGrid {
+  @apply grid list-none gap-4 sm:grid-cols-2;
+}
+
+.businessCard {
+  @apply flex h-full flex-col justify-between gap-5;
+}
+
+.businessCard h2 {
+  @apply text-xl font-semibold;
+  overflow-wrap: anywhere;
+}
+
+.businessCard > span,
+.directoryLink {
+  @apply text-sm text-secondary underline;
+}
+
+.directoryLink {
+  @apply mb-6 inline-block;
+}
+
 @media (max-width: 600px) {
   .header {
     padding: 20px 24px;

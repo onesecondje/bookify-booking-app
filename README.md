@@ -6,6 +6,9 @@ A Booksy-style application for booking service appointments.
 
 ## Current features
 
+- The home page lists every business, including demo businesses and businesses
+  with no services yet. Each entry opens that business's booking page.
+
 - Owners register with email and password, create a business, and manage it in
   their own dashboard. Each business gets a public booking link for guests.
 
