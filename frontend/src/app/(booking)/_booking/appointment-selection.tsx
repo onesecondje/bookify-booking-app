@@ -2,6 +2,7 @@ import { DateField } from '@/shared/ui/date-field';
 import { Button } from '@astryxdesign/core/Button';
 import { isLocalDate } from '@/shared/validation/local-date';
 import { publicBookingPath } from '@/shared/booking/public-booking-path';
+import Form from 'next/form';
 import { Suspense } from 'react';
 import { AvailabilitySlots } from './availability-slots';
 import styles from './booking-page.module.css';
@@ -24,7 +25,7 @@ export function AppointmentSelection({
       {validDate && bookingConflict && (
         <p role="status">That time is no longer available. Please choose another time or date.</p>
       )}
-      <form action={publicBookingPath(businessId)} method="get" className={styles.dateForm}>
+      <Form action={publicBookingPath(businessId)} scroll={false} className={styles.dateForm}>
         <input type="hidden" name="serviceId" value={serviceId} />
         <input type="hidden" name="specialistId" value={specialistId} />
         <DateField
@@ -35,7 +36,7 @@ export function AppointmentSelection({
           invalidMessageId={invalidDate ? 'appointment-date-error' : undefined}
         />
         <Button type="submit" variant="secondary" label="Show times" />
-      </form>
+      </Form>
       {invalidDate && (
         <p id="appointment-date-error" role="status">
           Choose a valid calendar date.
