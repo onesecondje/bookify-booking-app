@@ -59,9 +59,14 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
   return (
     <main className={styles.dashboard}>
       <div className={styles.toolbar}>
-        <Link className={styles.backLink} href={publicBookingPath(business.id)}>
-          Public booking page
-        </Link>
+        <nav className="flex flex-wrap gap-x-4" aria-label="Public pages">
+          <Link className={styles.backLink} href="/">
+            Bookify home
+          </Link>
+          <Link className={styles.backLink} href={publicBookingPath(business.id)}>
+            Public booking page
+          </Link>
+        </nav>
         <form action={signOutOwner}>
           <Button type="submit" variant="secondary" label="Sign out" />
         </form>
