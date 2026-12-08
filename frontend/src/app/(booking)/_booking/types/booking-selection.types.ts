@@ -2,10 +2,15 @@ import type { ServiceSummary } from '@/shared/catalogue/types/services.types';
 import type { BookingSelection } from '@/shared/booking/types/booking-confirmation.types';
 
 type SearchParams = Record<string, string | string[] | undefined>;
+export type SearchableServiceGridProps = {
+  services: ServiceSummary[];
+  selectedServiceId?: string;
+  bookingPath: string;
+};
 
-export type BookingHomeProps = { searchParams: Promise<SearchParams> };
-export type ServiceCatalogueProps = BookingHomeProps & PublicBusinessProps;
-export type PublicBookingPageProps = BookingHomeProps & {
+type BookingSearchProps = { searchParams: Promise<SearchParams> };
+export type ServiceCatalogueProps = BookingSearchProps & PublicBusinessProps;
+export type PublicBookingPageProps = BookingSearchProps & {
   params: Promise<{ businessId: string }>;
 };
 export type PublicBusinessProps = { businessId?: string };

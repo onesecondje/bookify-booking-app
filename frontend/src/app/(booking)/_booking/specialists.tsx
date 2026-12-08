@@ -1,4 +1,5 @@
 import { Button } from '@astryxdesign/core/Button';
+import { ClickableCard } from '@astryxdesign/core/ClickableCard';
 import { SpecialistsLoadStatus } from '@/shared/catalogue/enums/specialists-load-status.enum';
 import { getServiceSpecialists } from './specialists.api';
 import { publicBookingPath } from '@/shared/booking/public-booking-path';
@@ -74,27 +75,30 @@ export async function Specialists({
 
   return (
     <>
-      <p className={styles.count}>Specialists for {service.name}</p>
-      <ul className={styles.list}>
-        {result.specialists.map((specialist) => (
-          <li key={specialist.id}>
-            <Link
-              href={`${bookingPath}?serviceId=${service.id}&specialistId=${specialist.id}`}
-              scroll={false}
-              className={`${styles.service} ${selectedSpecialist?.id === specialist.id ? styles.selectedService : ''}`}
-              aria-current={selectedSpecialist?.id === specialist.id ? 'true' : undefined}
-            >
-              <h3>{specialist.name}</h3>
-              <span className={styles.selectionLabel}>
-                {selectedSpecialist?.id === specialist.id ? 'Selected' : 'Select specialist'}
-              </span>
-            </Link>
-          </li>
-        ))}
+      <ul className={styles.specialistList}>
+        {result.specialists.map((specialist) => {
+          const isSelected = selectedSpecialist?.id === specialist.id;
+          return (
+            <li key={specialist.id}>
+              <ClickableCard
+                href={`${bookingPath}?serviceId=${service.id}&specialistId=${specialist.id}`}
+                label={isSelected ? `${specialist.name}, selected` : specialist.name}
+                className={`${styles.specialistCard} ${isSelected ? styles.selectedCard : ''}`}
+                variant={isSelected ? 'muted' : 'default'}
+                padding={3}
+              >
+                <h3>{specialist.name}</h3>
+                {isSelected ? (
+                  <span className={styles.selectionLabel}>Selected</span>
+                ) : (
+                  <span aria-hidden="true">→</span>
+                )}
+              </ClickableCard>
+            </li>
+          );
+        })}
       </ul>
-      {specialistId === undefined ? (
-        <p className={styles.count}>Select a specialist to review your selection.</p>
-      ) : !validSpecialistId ? (
+      {specialistId === undefined ? null : !validSpecialistId ? (
         <div className={styles.state} role="status">
           <h3>Invalid specialist selection</h3>
           <p>Please select a specialist from the list above.</p>
@@ -106,30 +110,13 @@ export async function Specialists({
         </div>
       ) : (
         <>
-          <section className={styles.state} aria-labelledby="selection-title">
-            <h3 id="selection-title">Your selection</h3>
-            <dl className={styles.summary}>
-              <div>
-                <dt>Service</dt>
-                <dd>{service.name}</dd>
-              </div>
-              <div>
-                <dt>Duration</dt>
-                <dd>{service.durationMinutes} min</dd>
-              </div>
-              <div>
-                <dt>Specialist</dt>
-                <dd>{selectedSpecialist.name}</dd>
-              </div>
-            </dl>
-            <Link
-              className={styles.retry}
-              href={`${bookingPath}?serviceId=${service.id}`}
-              scroll={false}
-            >
-              Clear specialist selection
-            </Link>
-          </section>
+          <Link
+            className={styles.clearSpecialist}
+            href={`${bookingPath}?serviceId=${service.id}`}
+            scroll={false}
+          >
+            Clear specialist selection
+          </Link>
           <AppointmentSelection
             businessId={businessId}
             serviceId={service.id}

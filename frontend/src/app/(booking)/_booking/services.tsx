@@ -7,6 +7,7 @@ import { getBusinessServices } from './services.api';
 import { publicBookingPath } from '@/shared/booking/public-booking-path';
 import { isUuid } from '@/shared/validation/uuid';
 import { Specialists } from './specialists';
+import { SearchableServiceGrid } from './searchable-service-grid';
 import styles from './booking-page.module.css';
 import type { ServiceCatalogueProps } from './types/booking-selection.types';
 
@@ -51,42 +52,28 @@ export async function Services({ searchParams, businessId }: ServiceCataloguePro
   const selectedService = result.services.find((service) => service.id === validServiceId);
 
   return (
-    <>
-      <p className={styles.count}>{result.services.length} available services</p>
-      <ul className={styles.list}>
-        {result.services.map((service) => (
-          <li key={service.id}>
-            <Link
-              className={`${styles.service} ${selectedService?.id === service.id ? styles.selectedService : ''}`}
-              href={`${bookingPath}?serviceId=${service.id}`}
-              scroll={false}
-              aria-current={selectedService?.id === service.id ? 'true' : undefined}
-            >
-              <h3>{service.name}</h3>
-              <p>
-                <span className={styles.clock} aria-hidden="true">
-                  ◷
-                </span>{' '}
-                {service.durationMinutes} min
-              </p>
-              <span className={styles.selectionLabel}>
-                {selectedService?.id === service.id ? 'Selected' : 'Select service'}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <section className={styles.specialists} aria-labelledby="specialists-title">
+    <div className={styles.bookingLayout}>
+      <section aria-labelledby="services-title">
         <div className={styles.sectionHeading}>
-          <h2 id="specialists-title">Specialists</h2>
+          <h2 id="services-title">Choose a service</h2>
+        </div>
+        <SearchableServiceGrid
+          services={result.services}
+          selectedServiceId={selectedService?.id}
+          bookingPath={bookingPath}
+        />
+      </section>
+      <section className={styles.bookingPanel} aria-labelledby="booking-title">
+        <div className={styles.sectionHeading}>
+          <h2 id="booking-title">Your appointment</h2>
           {serviceId !== undefined && (
             <Link href={bookingPath} scroll={false}>
-              Clear selection
+              Change service
             </Link>
           )}
         </div>
         {serviceId === undefined ? (
-          <p className={styles.state}>Select a service to see its specialists.</p>
+          <p className={styles.panelMessage}>Choose a service to see available specialists.</p>
         ) : !validServiceId ? (
           <div className={styles.state} role="status">
             <h3>Invalid service selection</h3>
@@ -98,25 +85,32 @@ export async function Services({ searchParams, businessId }: ServiceCataloguePro
             <p>This service is no longer available. Please select another service.</p>
           </div>
         ) : (
-          <Suspense
-            key={`${selectedService.id}:${JSON.stringify(specialistId)}`}
-            fallback={
-              <p className={styles.state} role="status">
-                Loading specialists…
-              </p>
-            }
-          >
-            <Specialists
-              businessId={businessId}
-              service={selectedService}
-              specialistId={specialistId}
-              date={date}
-              startsAt={startsAt}
-              bookingConflict={bookingConflict === '1'}
-            />
-          </Suspense>
+          <>
+            <p className={styles.selectedServiceSummary}>
+              <strong>{selectedService.name}</strong>
+              <span>{selectedService.durationMinutes} min</span>
+            </p>
+            <h3 className={styles.specialistHeading}>Choose a specialist</h3>
+            <Suspense
+              key={`${selectedService.id}:${JSON.stringify(specialistId)}`}
+              fallback={
+                <p className={styles.state} role="status">
+                  Loading specialists…
+                </p>
+              }
+            >
+              <Specialists
+                businessId={businessId}
+                service={selectedService}
+                specialistId={specialistId}
+                date={date}
+                startsAt={startsAt}
+                bookingConflict={bookingConflict === '1'}
+              />
+            </Suspense>
+          </>
         )}
       </section>
-    </>
+    </div>
   );
 }

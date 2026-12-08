@@ -139,16 +139,22 @@ Backend modules are not imported into the frontend.
 
 ## Service selection
 
-Service links navigate to `/?serviceId=<uuid>` using Next.js navigation. The URL is
+Service links navigate to `/book/<business-id>?serviceId=<uuid>` using Next.js navigation. The URL is
 the source of selection state, so reloads and browser back/forward retain the selection.
 Links contain only the new service ID, dropping any previous specialist selection.
-The selected service is highlighted visually and marked with `aria-current`.
+Business, service, and specialist cards use Astryx ClickableCard with Next.js
+Link navigation. Selected services and specialists have a high-contrast outline
+and badge, and their links include the selected state in the accessible label.
+The service grid and booking panel are visible throughout selection.
+`Change service` clears the current booking selection.
+The Astryx search field filters the visible catalogue by partial service name
+without changing the booking URL or requesting more data.
 
 The Services Server Component reads asynchronous page search parameters inside
 Suspense. It validates a single canonical service UUID and checks that it belongs
 to the current active catalogue before loading specialists. Repeated parameters,
 empty/malformed UUIDs and missing/inactive services show explicit selection states.
-Uppercase UUIDs are accepted. Clear selection returns to `/`.
+Uppercase UUIDs are accepted. Changing the service returns to the business's catalogue.
 
 [The specialists component](<src/app/(booking)/_booking/specialists.tsx>) loads and displays specialists in a nested Suspense boundary
 keyed by service ID. Loading, empty, missing-business, unavailable-service and failure
@@ -157,11 +163,11 @@ fetch to Express or global client state is introduced.
 
 Specialist links add `specialistId` to the URL while retaining `serviceId`. A single
 canonical specialist UUID must match an entry in the freshly loaded specialist list
-before a summary is displayed. Repeated/malformed IDs and unavailable specialists
+before the date form is displayed. Repeated/malformed IDs and unavailable specialists
 show explicit states. Uppercase UUIDs are accepted. A specialist ID without a service
 does not produce a selection. Even a single specialist requires explicit selection.
 
-The summary shows service, duration and specialist. Clearing the specialist retains
+The booking panel shows the service and duration and highlights the selected specialist. Clearing the specialist retains
 the service. Changing the service
 clears the specialist, and retrying a failed load retains a well-formed specialist ID
 for revalidation.

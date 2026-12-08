@@ -20,7 +20,10 @@ export function AppointmentSelection({
   const invalidDate = date !== undefined && validDate === undefined;
 
   return (
-    <section className={styles.state} aria-labelledby="appointment-title">
+    <section
+      className={`${styles.state} ${styles.appointmentDate}`}
+      aria-labelledby="appointment-title"
+    >
       <h3 id="appointment-title">Choose a date and time</h3>
       {validDate && bookingConflict && (
         <p role="status">That time is no longer available. Please choose another time or date.</p>
