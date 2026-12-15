@@ -1,3 +1,5 @@
+import type { ApiErrorCode } from '../../enums/api-error-code.enum.js';
+
 export type WorkingPeriodMinutes = {
   startMinute: number;
   endMinute: number;
@@ -16,3 +18,7 @@ export type ScheduleSlotOptions = {
 };
 
 export type ScheduleSlotsResult = { slots: ScheduleSlot[]; unresolvedPeriodCount: number };
+
+export type DailyAvailabilityResult =
+  | { error: { code: ApiErrorCode; message: string }; availability?: never }
+  | { error?: never; availability: ScheduleSlotsResult & { date: string; timeZone: string } };

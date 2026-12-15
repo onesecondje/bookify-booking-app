@@ -3,7 +3,7 @@ import { ApiErrorCode } from '../enums/api-error-code.enum.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { parseLocalDate } from '../validation/local-date.js';
 import { isUuid } from '../validation/uuid.js';
-import { getBookingAvailability } from './availability.service.js';
+import { getBookingAvailability, getMonthlyBookingAvailability } from './availability.service.js';
 import { availabilityIdErrors } from './constants/availability.constants.js';
 
 export function createAvailabilityRouter(database: PrismaClient): Router {
@@ -18,6 +18,35 @@ export function createAvailabilityRouter(database: PrismaClient): Router {
           res.status(400).json({ error: { code, message: `${name} must be a valid UUID.` } });
           return;
         }
+      }
+      const { month } = req.query;
+      if (month !== undefined) {
+        const firstDate =
+          typeof month === 'string' && /^\d{4}-\d{2}$/.test(month)
+            ? parseLocalDate(`${month}-01`)
+            : undefined;
+        if (req.query.date !== undefined || (month !== 'current' && !firstDate)) {
+          res.status(400).json({
+            error: {
+              code: ApiErrorCode.InvalidDate,
+              message: 'Provide only month, as YYYY-MM or current.',
+            },
+          });
+          return;
+        }
+        const result = await getMonthlyBookingAvailability(
+          database,
+          businessId,
+          serviceId,
+          specialistId,
+          firstDate,
+        );
+        if (result.error) {
+          res.status(404).json({ error: result.error });
+          return;
+        }
+        res.json(result.availability);
+        return;
       }
       const date = parseLocalDate(req.query.date);
       if (!date) {

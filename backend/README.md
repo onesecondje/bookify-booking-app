@@ -333,8 +333,14 @@ contains `date`, `timeZone`, `slots` (UTC `startsAt` and `endsAt`), and
 resolved uniquely). A valid request with no available slots returns
 `200` with an empty array.
 
+Use `month=YYYY-MM` in place of `date` to return `month`, business-local `today`,
+and `days` containing each date and its count of available starts. Use
+`month=current` for the business's current month. The monthly calculation loads
+the schedule, date overrides, and active booking intervals for the requested
+window in batches and applies the same slot rules as the daily response.
+
 The endpoint validates IDs and the calendar date before database access. Missing,
-repeated or invalid dates return `400 INVALID_DATE`. Malformed UUIDs return
+repeated or invalid dates and months return `400 INVALID_DATE`. Malformed UUIDs return
 `400 INVALID_BUSINESS_ID`, `INVALID_SERVICE_ID` or `INVALID_SPECIALIST_ID`.
 An absent business returns `404 BUSINESS_NOT_FOUND`. An absent, inactive or
 out-of-scope service returns `404 SERVICE_NOT_FOUND`. An absent, inactive or

@@ -5,8 +5,9 @@ export function findAvailabilitySchedule(
   businessId: string,
   serviceId: string,
   specialistId: string,
-  weekday: number,
-  date: Date,
+  firstDate: Date,
+  lastDate: Date,
+  weekday?: number,
 ) {
   return database.business.findUnique({
     where: { id: businessId },
@@ -22,12 +23,15 @@ export function findAvailabilitySchedule(
               specialist: {
                 select: {
                   workingPeriods: {
-                    where: { weekday },
+                    ...(weekday === undefined ? {} : { where: { weekday } }),
                     select: { weekday: true, startMinute: true, endMinute: true },
                   },
                   scheduleOverrides: {
-                    where: { date },
-                    select: { periods: { select: { startMinute: true, endMinute: true } } },
+                    where: { date: { gte: firstDate, lte: lastDate } },
+                    select: {
+                      date: true,
+                      periods: { select: { startMinute: true, endMinute: true } },
+                    },
                   },
                 },
               },
@@ -37,6 +41,10 @@ export function findAvailabilitySchedule(
       },
     },
   });
+}
+
+export function findAvailabilityTimeZone(database: PrismaClient, businessId: string) {
+  return database.business.findUnique({ where: { id: businessId }, select: { timeZone: true } });
 }
 
 export function findActiveBookingsInWindow(

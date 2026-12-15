@@ -426,6 +426,32 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
             'date must be a valid YYYY-MM-DD date.',
           );
         }
+
+        const month = await availability(first.id, service.id, business.id, 'month=2099-01');
+        assert.equal(month.status, 200);
+        const summary = await month.json();
+        assert.equal(summary.month, '2099-01');
+        assert.equal(summary.days.length, 31);
+        assert.deepEqual(summary.days.slice(4, 6), [
+          { date, count: 2 },
+          { date: '2099-01-06', count: 0 },
+        ]);
+        const current = await availability(first.id, service.id, business.id, 'month=current');
+        assert.equal(current.status, 200);
+        const currentSummary = await current.json();
+        assert.equal(currentSummary.month, currentSummary.today.slice(0, 7));
+        assert.equal(
+          (await availability(unassigned.id, service.id, business.id, 'month=2099-01')).status,
+          404,
+        );
+        for (const query of [
+          'month=2099-13',
+          'month=2099-1',
+          'month=2099-01&month=2099-02',
+          `month=2099-01&date=${date}`,
+        ]) {
+          assert.equal((await availability(first.id, service.id, business.id, query)).status, 400);
+        }
       },
     );
 
@@ -451,7 +477,18 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
             `/${first.id}/availability?date=${day}`,
           );
           assert.equal(response.status, 200);
-          return (await response.json()).slots;
+          const { slots } = await response.json();
+          const month = await request(
+            business.id,
+            service.id,
+            `/${first.id}/availability?month=${day.slice(0, 7)}`,
+          );
+          assert.equal(month.status, 200);
+          assert.equal(
+            (await month.json()).days.find((entry) => entry.date === day)?.count,
+            slots.length,
+          );
+          return slots;
         };
         const book = (startsAt) =>
           globalThis.fetch(
@@ -576,6 +613,16 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
           const availability = await response.json();
           assert.equal(availability.timeZone, 'Europe/Warsaw');
           assert.equal(availability.unresolvedPeriodCount, 0);
+          const month = await request(
+            business.id,
+            service.id,
+            `/${first.id}/availability?month=${date.slice(0, 7)}`,
+          );
+          assert.equal(month.status, 200);
+          assert.equal(
+            (await month.json()).days.find((entry) => entry.date === date)?.count,
+            availability.slots.length,
+          );
           return availability.slots.map(({ startsAt }) => startsAt);
         };
         const create = (specialistId, serviceId, startsAt, endsAt) =>
@@ -590,6 +637,20 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
           });
         const expected = ['07:45', '08:00', '08:15', '08:30', '08:45'].map(time);
         assert.deepEqual(await getStarts(), expected);
+        await prisma.service.update({
+          where: { id: otherService.id },
+          data: { durationMinutes: 60 },
+        });
+        const longerService = await request(
+          business.id,
+          otherService.id,
+          `/${first.id}/availability?month=${date.slice(0, 7)}`,
+        );
+        assert.equal(longerService.status, 200);
+        assert.equal(
+          (await longerService.json()).days.find((entry) => entry.date === date)?.count,
+          3,
+        );
         const otherSpecialistBooking = await create(
           second.id,
           service.id,
