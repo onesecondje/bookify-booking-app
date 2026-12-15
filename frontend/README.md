@@ -163,7 +163,7 @@ fetch to Express or global client state is introduced.
 
 Specialist links add `specialistId` to the URL while retaining `serviceId`. A single
 canonical specialist UUID must match an entry in the freshly loaded specialist list
-before the date form is displayed. Repeated/malformed IDs and unavailable specialists
+before the availability calendar is displayed. Repeated/malformed IDs and unavailable specialists
 show explicit states. Uppercase UUIDs are accepted. A specialist ID without a service
 does not produce a selection. Even a single specialist requires explicit selection.
 
@@ -174,12 +174,14 @@ for revalidation.
 
 ## Date and time selection
 
-Once the selected specialist matches the active assignment, the date form adds a
-`date=YYYY-MM-DD` query parameter. Its GET submission retains the service and
-specialist IDs and clears the previous time. Changing the service or specialist
-clears the date and time. A missing or invalid date does not call the availability API.
+Once the selected specialist matches an active assignment, the booking panel
+displays the current month in the business time zone. The calendar uses Astryx's
+month grid hook and marks days with 1–5, 6–10, or 11+ available starts. Month
+navigation adds `month=YYYY-MM`. Selecting a day adds `date=YYYY-MM-DD`, keeps
+the service and specialist IDs, and loads available times immediately.
 
-[The appointment selection component](<src/app/(booking)/_booking/appointment-selection.tsx>) renders the date form and a Suspense boundary.
+[The appointment selection component](<src/app/(booking)/_booking/appointment-selection.tsx>)
+renders the calendar and loads the individual time slots in a separate Suspense boundary.
 [The availability slots component](<src/app/(booking)/_booking/availability-slots.tsx>) loads schedule slots using the server-only
 `getSpecialistAvailability` loader. Slot links add the UTC `startsAt`
 to the URL. The server highlights a time only when the start matches a slot in the

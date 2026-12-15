@@ -15,7 +15,7 @@ export async function Services({ searchParams, businessId }: ServiceCataloguePro
   // Fetch at request time, so building the frontend does not require a running API.
   await connection();
   const result = await getBusinessServices(businessId);
-  const { serviceId, specialistId, date, startsAt, bookingConflict } = await searchParams;
+  const { serviceId, specialistId, date, month, startsAt, bookingConflict } = await searchParams;
   const bookingPath = publicBookingPath(businessId);
 
   if (result.status === CatalogueLoadStatus.Unavailable) {
@@ -104,6 +104,7 @@ export async function Services({ searchParams, businessId }: ServiceCataloguePro
                 service={selectedService}
                 specialistId={specialistId}
                 date={date}
+                month={month}
                 startsAt={startsAt}
                 bookingConflict={bookingConflict === '1'}
               />

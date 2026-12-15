@@ -17,6 +17,7 @@ export type PublicBusinessProps = { businessId?: string };
 
 export type AppointmentSearchParams = PublicBusinessProps & {
   date: SearchParams[string];
+  month: SearchParams[string];
   startsAt: SearchParams[string];
   bookingConflict: boolean;
 };
@@ -31,8 +32,30 @@ export type AppointmentSelectionProps = AppointmentSearchParams & {
   specialistId: string;
 };
 
-export type AvailabilitySlotsProps = Omit<AppointmentSelectionProps, 'date' | 'bookingConflict'> & {
+export type AvailabilitySlotsProps = Omit<
+  AppointmentSelectionProps,
+  'date' | 'month' | 'bookingConflict'
+> & {
   date: string;
+};
+
+export type MonthlyAvailability = {
+  month: string;
+  today: string;
+  days: { date: string; count: number }[];
+};
+
+export type AvailabilityMonthProps = {
+  availability: MonthlyAvailability;
+  bookingPath: string;
+  serviceId: string;
+  specialistId: string;
+  selectedDate?: string;
+};
+
+export type AppointmentCalendarProps = Omit<AvailabilityMonthProps, 'availability'> & {
+  businessId?: string;
+  month?: string;
 };
 
 export type BookingConfirmationProps = {

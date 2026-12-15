@@ -175,8 +175,75 @@
   gap: 12px;
   max-width: 360px;
 }
-.dateForm {
-  @apply flex flex-wrap items-end gap-3;
+.calendar {
+  @apply grid gap-3;
+}
+.calendarHeader {
+  @apply grid grid-cols-[2rem_1fr_2rem] items-center gap-2 text-center;
+}
+.calendarHeader h4 {
+  @apply col-start-2 row-start-1 font-semibold;
+}
+.calendarHeader a {
+  @apply row-start-1 grid size-8 place-items-center rounded-lg text-xl leading-none;
+  border: 1px solid var(--color-border);
+}
+.calendarHeader a[aria-label='Previous month'] {
+  @apply col-start-1;
+}
+.calendarHeader a[aria-label='Next month'] {
+  @apply col-start-3;
+}
+.calendarGrid {
+  @apply w-full table-fixed text-center text-sm;
+}
+.calendarGrid th {
+  @apply pb-1 text-xs font-medium text-secondary;
+}
+.calendarGrid td {
+  @apply p-0.5;
+}
+.calendarDay {
+  @apply mx-auto flex aspect-square w-full max-w-10 flex-col items-center justify-center gap-1 rounded-full font-medium leading-none;
+  background: var(--color-background-muted);
+}
+.calendarDay[aria-disabled='true'] {
+  @apply bg-transparent font-normal text-secondary opacity-60;
+  border: 1px solid var(--color-border);
+}
+.calendarDay[aria-current='date'] {
+  box-shadow: inset 0 0 0 2px var(--color-text-primary);
+}
+.calendarHeader a:hover,
+.calendarDay[href]:not([aria-current='date']):hover {
+  box-shadow: inset 0 0 0 1px var(--color-text-primary);
+}
+.calendarLegend {
+  @apply flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary;
+}
+.calendarLegend ul {
+  @apply flex list-none flex-wrap gap-x-3 gap-y-1;
+}
+.calendarLegend li {
+  @apply flex items-center gap-1.5;
+}
+.calendarDay[data-availability='low'],
+.calendarLegend [data-availability='low'] {
+  --availability-indicator: #e58b39;
+}
+.calendarDay[data-availability='medium'],
+.calendarLegend [data-availability='medium'] {
+  --availability-indicator: #d3a411;
+}
+.calendarDay[data-availability='high'],
+.calendarLegend [data-availability='high'] {
+  --availability-indicator: #44a76b;
+}
+.calendarDay[data-availability]::after,
+.calendarLegend li::before {
+  content: '';
+  @apply h-0.5 w-3 rounded-full;
+  background: var(--availability-indicator);
 }
 .state.appointmentDate {
   @apply mt-4 grid gap-3 p-5;

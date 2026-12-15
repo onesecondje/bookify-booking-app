@@ -15,6 +15,7 @@ export async function Specialists({
   service,
   specialistId,
   date,
+  month,
   startsAt,
   bookingConflict,
 }: SpecialistSelectionProps) {
@@ -30,6 +31,7 @@ export async function Specialists({
           <input type="hidden" name="serviceId" value={service.id} />
           {isUuid(specialistId) && <input type="hidden" name="specialistId" value={specialistId} />}
           {isLocalDate(date) && <input type="hidden" name="date" value={date} />}
+          {typeof month === 'string' && <input type="hidden" name="month" value={month} />}
           {isLocalDate(date) && typeof startsAt === 'string' && (
             <input type="hidden" name="startsAt" value={startsAt} />
           )}
@@ -122,6 +124,7 @@ export async function Specialists({
             serviceId={service.id}
             specialistId={selectedSpecialist.id}
             date={date}
+            month={month}
             startsAt={startsAt}
             bookingConflict={bookingConflict}
           />
