@@ -50,6 +50,7 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       '20261130000100_add_schedule_overrides',
       '20261201000100_add_business_public_phone',
       '20261201000200_add_owner_accounts',
+      '20261215000100_add_customer_accounts',
     ]) {
       await pool.query(
         await readFile(

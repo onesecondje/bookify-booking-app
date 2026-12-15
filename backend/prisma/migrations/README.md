@@ -235,6 +235,17 @@ minute bounds, and the existing GiST UUID operator class enforces non-overlap
 within each override. Touching intervals are allowed. Deleting a parent
 deletes its periods through the foreign key's `ON DELETE CASCADE`.
 
+## Customer accounts and booking ownership
+
+Migration `20261215000100_add_customer_accounts` creates customer accounts and
+sessions independently of owner accounts. Each session has a unique token hash.
+Deleting an account removes its sessions and clears only the account reference
+on its bookings. The original contact details and time intervals remain intact.
+
+Existing and guest bookings have a null `customer_id`. Contact details never
+establish ownership. The index on `(customer_id, starts_at, id)` supports
+chronological lists across businesses with a stable tie breaker.
+
 ## Integration tests
 
 Run `pnpm -C backend test` with PostgreSQL available and CREATE SCHEMA permission.

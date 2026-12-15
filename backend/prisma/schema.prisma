@@ -43,6 +43,32 @@ model OwnerSession {
   @@map("owner_sessions")
 }
 
+model CustomerAccount {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String            @unique
+  passwordHash String            @map("password_hash")
+  name         String
+  phone        String
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sessions     CustomerSession[]
+  bookings     Booking[]
+
+  @@map("customer_accounts")
+}
+
+model CustomerSession {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash  String          @unique @map("token_hash")
+  customerId String          @map("customer_id") @db.Uuid
+  expiresAt  DateTime        @map("expires_at") @db.Timestamptz(6)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  customer   CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([customerId, expiresAt])
+  @@map("customer_sessions")
+}
+
 /// This table contains check constraints and requires additional setup for migrations
 model Service {
   id              String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -138,6 +164,8 @@ model Booking {
   endsAt        DateTime   @map("ends_at") @db.Timestamptz(6)
   approvedAt    DateTime?  @map("approved_at") @db.Timestamptz(6)
   cancelledAt   DateTime?  @map("cancelled_at") @db.Timestamptz(6)
+  customerId    String?          @map("customer_id") @db.Uuid
+  customer      CustomerAccount? @relation(fields: [customerId], references: [id], onDelete: SetNull, onUpdate: NoAction)
   customerName  String?    @map("customer_name")
   customerPhone String?    @map("customer_phone")
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -147,5 +175,6 @@ model Booking {
   @@index([businessId, specialistId, startsAt], map: "bookings_specialist_start_idx")
   @@index([businessId, serviceId], map: "bookings_service_idx")
   @@index([businessId, startsAt, id], map: "bookings_business_start_id_idx")
+  @@index([customerId, startsAt, id], map: "bookings_customer_start_id_idx")
   @@map("bookings")
 }

@@ -29,6 +29,7 @@ const migrations = [
   '20261130000100_add_schedule_overrides',
   '20261201000100_add_business_public_phone',
   '20261201000200_add_owner_accounts',
+  '20261215000100_add_customer_accounts',
 ];
 
 async function migrate(schema, ...args) {
@@ -201,18 +202,16 @@ test('bookings retain their intervals and atomically prevent active specialist o
   });
 });
 
-test('booking approval migration preserves the status of existing bookings', async () => {
-  await withDatabase(async (pool) => {
-    const approval = '20261126000100_add_booking_approval';
-    for (const migration of migrations.slice(0, migrations.indexOf(approval))) {
-      await pool.query(
-        await readFile(
-          new URL(`../prisma/migrations/${migration}/migration.sql`, import.meta.url),
-          'utf8',
-        ),
-      );
-    }
-    await pool.query(`
+async function applyMigration(pool, migration) {
+  const file = new URL(`../prisma/migrations/${migration}/migration.sql`, import.meta.url);
+  await pool.query(await readFile(file, 'utf8'));
+}
+
+async function createBookingsBefore(pool, target) {
+  for (const migration of migrations.slice(0, migrations.indexOf(target))) {
+    await applyMigration(pool, migration);
+  }
+  await pool.query(`
       WITH business AS (
         INSERT INTO businesses (name, time_zone) VALUES ('Studio', 'UTC') RETURNING id
       ), specialist AS (
@@ -226,13 +225,54 @@ test('booking approval migration preserves the status of existing bookings', asy
         cancelled_at, '2099-01-01T09:00:00Z'
       FROM business, specialist, service, (VALUES (NULL::timestamptz), ('2099-01-02T09:00:00Z')) AS history(cancelled_at);
     `);
-    const original = await pool.query('SELECT * FROM bookings ORDER BY id');
-    await pool.query(
-      await readFile(
-        new URL(`../prisma/migrations/${approval}/migration.sql`, import.meta.url),
-        'utf8',
-      ),
-    );
+  return pool.query('SELECT * FROM bookings ORDER BY id');
+}
+
+test('customer migration preserves guest bookings and account deletion only detaches visits', async () => {
+  await withDatabase(async (pool) => {
+    const target = '20261215000100_add_customer_accounts';
+    const original = await createBookingsBefore(pool, target);
+    await applyMigration(pool, target);
+    const expected = original.rows.map((row) => ({ ...row, customer_id: null }));
+    const bookings = async () => (await pool.query('SELECT * FROM bookings ORDER BY id')).rows;
+    assert.deepEqual(await bookings(), expected);
+    await assert.rejects(pool.query('UPDATE bookings SET customer_id = $1', [randomUUID()]), {
+      code: '23503',
+      constraint: 'bookings_customer_id_fkey',
+    });
+    const insert = `INSERT INTO customer_accounts (email, password_hash, name, phone)
+      VALUES ('guest@example.test', 'test-hash', 'Guest', '000') RETURNING id`;
+    const {
+      rows: [customer],
+    } = await pool.query(insert);
+    await assert.rejects(pool.query(insert), {
+      code: '23505',
+      constraint: 'customer_accounts_email_key',
+    });
+    await pool.query('UPDATE bookings SET customer_id = $1 WHERE id = $2', [
+      customer.id,
+      expected[0].id,
+    ]);
+    assert.equal((await bookings())[0].customer_id, customer.id);
+    const session = `INSERT INTO customer_sessions (customer_id, token_hash, expires_at)
+      VALUES ($1, $2, now() + interval '1 day')`;
+    await pool.query(session, [customer.id, 'first']);
+    await pool.query(session, [customer.id, 'second']);
+    await assert.rejects(pool.query(session, [customer.id, 'first']), {
+      code: '23505',
+      constraint: 'customer_sessions_token_hash_key',
+    });
+    await pool.query('DELETE FROM customer_accounts WHERE id = $1', [customer.id]);
+    assert.equal((await pool.query('SELECT id FROM customer_sessions')).rowCount, 0);
+    assert.deepEqual(await bookings(), expected);
+  });
+});
+
+test('booking approval migration preserves the status of existing bookings', async () => {
+  await withDatabase(async (pool) => {
+    const approval = '20261126000100_add_booking_approval';
+    const original = await createBookingsBefore(pool, approval);
+    await applyMigration(pool, approval);
     const migrated = await pool.query('SELECT * FROM bookings ORDER BY id');
     assert.deepEqual(
       migrated.rows,
