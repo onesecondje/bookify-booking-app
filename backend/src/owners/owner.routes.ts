@@ -1,7 +1,8 @@
 import { Router, type RequestHandler } from 'express';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.js';
 import { isTimeZone } from '../validation/time-zone.js';
-import { hashPassword, parseOwnerCredentials, verifyPassword } from './owner-credentials.js';
+import { hashPassword, parseCredentials, verifyPassword } from '../auth/credentials.js';
+import { createAuthLimiter } from '../auth/auth-limiter.js';
 import {
   businessSummary,
   findOwnerSession,
@@ -11,11 +12,7 @@ import {
 
 export function createOwnerRouter(database: PrismaClient): Router {
   const router = Router();
-  const attempts = new Map<string, number>();
-  const windowMs = 15 * 60 * 1000;
-  let windowEndsAt = 0;
-  let totalAttempts = 0;
-  let pending = 0;
+  const limit = createAuthLimiter();
 
   router.use('/owners', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -25,7 +22,7 @@ export function createOwnerRouter(database: PrismaClient): Router {
   const authenticate =
     (registering: boolean): RequestHandler =>
     async (req, res) => {
-      const credentials = parseOwnerCredentials(req.body);
+      const credentials = parseCredentials(req.body);
       if (!credentials) {
         res
           .status(400)
@@ -34,63 +31,47 @@ export function createOwnerRouter(database: PrismaClient): Router {
       }
 
       const { email, password } = credentials;
-      const now = Date.now();
-      if (now >= windowEndsAt) {
-        attempts.clear();
-        totalAttempts = 0;
-        windowEndsAt = now + windowMs;
-      }
-      const emailAttempts = attempts.get(email) ?? 0;
-      if (emailAttempts >= 12 || totalAttempts >= 120 || pending >= 4) {
-        const retryAfter = pending >= 4 ? 1 : Math.ceil((windowEndsAt - now) / 1000);
-        res.set('Retry-After', String(retryAfter)).status(429).json({ error: 'Try again later.' });
-        return;
-      }
-      attempts.set(email, emailAttempts + 1);
-      totalAttempts += 1;
-      pending += 1;
+      await limit(email, res, async () => {
+        const session = newOwnerSession();
+        try {
+          if (registering) {
+            await database.ownerAccount.create({
+              data: {
+                email,
+                passwordHash: await hashPassword(password),
+                sessions: { create: session.data },
+              },
+              select: { id: true },
+            });
+            res.status(201).json({ token: session.token, expiresAt: session.data.expiresAt });
+            return;
+          }
 
-      const session = newOwnerSession();
-      try {
-        if (registering) {
-          await database.ownerAccount.create({
-            data: {
-              email,
-              passwordHash: await hashPassword(password),
-              sessions: { create: session.data },
-            },
-            select: { id: true },
-          });
-          res.status(201).json({ token: session.token, expiresAt: session.data.expiresAt });
-          return;
+          const owner = await database.ownerAccount.findUnique({ where: { email } });
+          const validPassword = await verifyPassword(password, owner?.passwordHash);
+          if (!owner || !validPassword) {
+            res.status(401).json({ error: 'Email or password is incorrect.' });
+            return;
+          }
+          await database.$transaction([
+            database.ownerSession.deleteMany({
+              where: { ownerId: owner.id, expiresAt: { lte: new Date() } },
+            }),
+            database.ownerSession.create({ data: { ...session.data, ownerId: owner.id } }),
+          ]);
+          res.json({ token: session.token, expiresAt: session.data.expiresAt });
+        } catch (error) {
+          if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2002' &&
+            registering
+          ) {
+            res.status(409).json({ error: 'An account already uses this email.' });
+            return;
+          }
+          throw error;
         }
-
-        const owner = await database.ownerAccount.findUnique({ where: { email } });
-        const validPassword = await verifyPassword(password, owner?.passwordHash);
-        if (!owner || !validPassword) {
-          res.status(401).json({ error: 'Email or password is incorrect.' });
-          return;
-        }
-        await database.$transaction([
-          database.ownerSession.deleteMany({
-            where: { ownerId: owner.id, expiresAt: { lte: new Date() } },
-          }),
-          database.ownerSession.create({ data: { ...session.data, ownerId: owner.id } }),
-        ]);
-        res.json({ token: session.token, expiresAt: session.data.expiresAt });
-      } catch (error) {
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2002' &&
-          registering
-        ) {
-          res.status(409).json({ error: 'An account already uses this email.' });
-          return;
-        }
-        throw error;
-      } finally {
-        pending -= 1;
-      }
+      });
     };
   router.post('/owners/register', authenticate(true));
   router.post('/owners/login', authenticate(false));

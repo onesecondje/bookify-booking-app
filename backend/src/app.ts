@@ -5,6 +5,7 @@ import { createBusinessBookingsRouter } from './bookings/business-bookings.route
 import { createRescheduleBookingRouter } from './bookings/reschedule-booking.routes.js';
 import type { BusinessBookingAccess } from './bookings/types/business-booking-access.types.js';
 import { createBusinessProfileRouter } from './businesses/business-profile.routes.js';
+import { createCustomerRouter } from './customers/customer.routes.js';
 import type { Express } from 'express';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFound } from './middleware/not-found.js';
@@ -32,6 +33,7 @@ export function createApp(
 
   app.use('/api', createBusinessProfileRouter(database));
   app.use('/api', createOwnerRouter(database));
+  app.use('/api/customers', createCustomerRouter(database));
   app.use('/api', createServicesRouter(database, businessBookingAccess));
   app.use('/api', createSpecialistsRouter(database));
   app.use('/api', createBusinessSpecialistsRouter(database, businessBookingAccess));

@@ -30,7 +30,7 @@ export async function verifyPassword(password: string, storedHash?: string) {
   );
 }
 
-export function parseOwnerCredentials(body: unknown) {
+export function parseCredentials(body: unknown) {
   if (!body || typeof body !== 'object' || !('email' in body) || !('password' in body)) {
     return null;
   }

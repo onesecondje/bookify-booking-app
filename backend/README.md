@@ -451,6 +451,23 @@ still being confirmed, upcoming, and at its expected start. PostgreSQL rejects
 overlaps with other active bookings in the same statement so the old interval
 remains reserved on conflict.
 
+### Customer accounts and sessions
+
+- `POST /api/customers/register` accepts `{ email, password, name, phone }` and
+  creates an account and its first session atomically (201). Duplicate customer
+  emails return 409. Name and phone follow the guest booking contact rules.
+- `POST /api/customers/login` accepts `{ email, password }` (200). Both routes
+  trim and lowercase email, require a 12–128 character password, and return
+  `{ token, expiresAt }`. Invalid input returns 400. Incorrect credentials return 401.
+- Send `Authorization: Bearer <token>` to `GET /api/customers/session` for
+  `{ customer: { id, name, email, phone } }` or 401. Sessions expire after seven
+  days. `DELETE /api/customers/session` revokes only the supplied session (204).
+- Customer and owner accounts can share an email. Their tokens and quotas are
+  independent. Per router instance, login and registration share a fixed
+  15-minute window of 12 valid submissions per normalized email and 120 total,
+  with at most four concurrent attempts. Excess requests return 429 with
+  `Retry-After`. Counters reset on restart.
+
 ### Owner accounts and sessions
 
 - `POST /api/owners/register` and `POST /api/owners/login` take

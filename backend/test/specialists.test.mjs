@@ -102,6 +102,84 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       ],
     });
     const origin = `http://127.0.0.1:${server.address().port}`;
+    await t.test('customer authentication and session isolation', async () => {
+      const request = (path, method, body, token) =>
+        globalThis.fetch(`${origin}/api/${path}`, {
+          method,
+          headers: {
+            ...(body && { 'Content-Type': 'application/json' }),
+            ...(token && { Authorization: `Bearer ${token}` }),
+          },
+          body: body && JSON.stringify(body),
+        });
+      const credentials = { email: 'customer@example.test', password: 'Local test password' };
+      const profile = {
+        ...credentials,
+        email: ' Customer@Example.Test ',
+        name: ' Guest ',
+        phone: '+1 (555) 010-1234',
+      };
+      const register = (data) => request('customers/register', 'POST', data);
+      const login = (data) => request('customers/login', 'POST', data);
+      const session = (token, method = 'GET') =>
+        request('customers/session', method, undefined, token);
+      for (const invalid of [
+        { name: '123' },
+        { phone: 'abc' },
+        { email: 'abc' },
+        { password: 'short' },
+      ]) {
+        assert.equal((await register({ ...profile, ...invalid })).status, 400);
+      }
+      assert.equal((await session()).status, 401);
+      const registrations = await Promise.all([
+        register(profile),
+        register({ ...profile, email: credentials.email }),
+      ]);
+      assert.deepEqual(registrations.map((r) => r.status).sort(), [201, 409]);
+      const response = registrations.find((r) => r.status === 201);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      const first = await response.json();
+      assert.deepEqual(Object.keys(first).sort(), ['expiresAt', 'token']);
+      assert.ok(Date.parse(first.expiresAt) > Date.now());
+      const account = await prisma.customerAccount.findUniqueOrThrow({
+        where: { email: credentials.email },
+        include: { sessions: true },
+      });
+      assert.equal(account.sessions.length, 1);
+      assert.ok(account.passwordHash !== credentials.password);
+      assert.ok(account.sessions[0].tokenHash !== first.token);
+      assert.deepEqual(await (await session(first.token)).json(), {
+        customer: {
+          id: account.id,
+          email: credentials.email,
+          name: 'Guest',
+          phone: '+15550101234',
+        },
+      });
+      const wrong = await login({ ...credentials, password: 'Incorrect password' });
+      const missing = await login({ ...credentials, email: 'missing@example.test' });
+      assert.equal(wrong.status, 401);
+      assert.equal(missing.status, 401);
+      assert.deepEqual(await wrong.json(), await missing.json());
+      const owner = await request('owners/register', 'POST', credentials);
+      assert.equal(owner.status, 201);
+      assert.equal((await session((await owner.json()).token)).status, 401);
+      assert.equal((await request('owners/session', 'GET', undefined, first.token)).status, 401);
+      const second = await login(credentials);
+      assert.equal(second.status, 200);
+      const { token } = await second.json();
+      assert.equal((await session(token, 'DELETE')).status, 204);
+      assert.equal((await session(token)).status, 401);
+      assert.equal((await session(first.token)).status, 200);
+      await prisma.customerSession.update({
+        where: { id: account.sessions[0].id },
+        data: { expiresAt: new Date(0) },
+      });
+      assert.equal((await session(first.token)).status, 401);
+      assert.equal((await login(credentials)).status, 200);
+      assert.equal(await prisma.customerSession.count({ where: { customerId: account.id } }), 1);
+    });
     await t.test(
       'owner sessions isolate business management and are revoked on sign-out',
       async () => {
