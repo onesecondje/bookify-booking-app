@@ -1,5 +1,6 @@
 'use server';
 
+import { AuthMode } from '@/shared/auth/enums/auth-mode.enum';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
@@ -9,7 +10,6 @@ import {
   isCustomerToken,
 } from '@/shared/auth/customer-session';
 import { returnPath } from './return-path';
-import type { AuthMode } from './types/customer-auth.types';
 
 export async function authenticateCustomer(
   mode: AuthMode,
@@ -17,7 +17,10 @@ export async function authenticateCustomer(
   _message: string | null,
   form: FormData,
 ) {
-  const registering = mode === 'register';
+  if (mode !== AuthMode.Login && mode !== AuthMode.Register) {
+    return 'Invalid authentication mode.';
+  }
+  const registering = mode === AuthMode.Register;
   const password = form.get('password');
   if (registering && password !== form.get('confirmation')) {
     return 'Passwords do not match.';

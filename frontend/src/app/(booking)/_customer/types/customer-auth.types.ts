@@ -1,4 +1,4 @@
-export type AuthMode = 'login' | 'register';
+import type { AuthMode } from '@/shared/auth/enums/auth-mode.enum';
 
 export interface AuthFormProps {
   mode: AuthMode;

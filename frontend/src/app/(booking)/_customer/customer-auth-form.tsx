@@ -5,11 +5,12 @@ import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
+import { AuthMode } from '@/shared/auth/enums/auth-mode.enum';
 import { authenticateCustomer } from './customer.actions';
 import type { AuthFormProps } from './types/customer-auth.types';
 
 export function CustomerAuthForm({ mode, returnTo }: AuthFormProps) {
-  const registering = mode === 'register';
+  const registering = mode === AuthMode.Register;
   const [message, action, pending] = useActionState(
     authenticateCustomer.bind(null, mode, returnTo),
     null,

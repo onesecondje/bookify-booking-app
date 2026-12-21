@@ -1,16 +1,16 @@
 'use server';
 
+import { AuthMode } from '@/shared/auth/enums/auth-mode.enum';
 import { getOwnerToken, ownerApiRequest, ownerSessionCookie } from '@/shared/auth/owner-session';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-export async function authenticateOwner(
-  mode: 'login' | 'register',
-  _message: string | null,
-  form: FormData,
-) {
+export async function authenticateOwner(mode: AuthMode, _message: string | null, form: FormData) {
+  if (mode !== AuthMode.Login && mode !== AuthMode.Register) {
+    return 'Invalid authentication mode.';
+  }
   try {
-    const response = await ownerApiRequest(mode === 'register' ? 'register' : 'login', {
+    const response = await ownerApiRequest(mode === AuthMode.Register ? 'register' : 'login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),

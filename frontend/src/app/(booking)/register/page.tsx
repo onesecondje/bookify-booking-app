@@ -1,3 +1,4 @@
+import { AuthMode } from '@/shared/auth/enums/auth-mode.enum';
 import { redirect } from 'next/navigation';
 import { getCustomer } from '@/shared/auth/customer-session';
 import { CustomerAuthForm } from '../_customer/customer-auth-form';
@@ -11,5 +12,5 @@ export default async function RegisterPage({ searchParams }: AuthPageProps) {
   if (await getCustomer()) {
     redirect(returnTo);
   }
-  return <CustomerAuthForm mode="register" returnTo={returnTo} />;
+  return <CustomerAuthForm mode={AuthMode.Register} returnTo={returnTo} />;
 }

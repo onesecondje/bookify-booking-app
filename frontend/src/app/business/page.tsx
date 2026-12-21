@@ -1,3 +1,4 @@
+import { AuthMode } from '@/shared/auth/enums/auth-mode.enum';
 import { Button } from '@astryxdesign/core/Button';
 import Link from 'next/link';
 import { publicBookingPath } from '@/shared/booking/public-booking-path';
@@ -18,7 +19,7 @@ export default async function BusinessDashboard({ searchParams }: BusinessDashbo
   const query = await searchParams;
   const session = await getOwnerSession();
   if (!session) {
-    const mode = query.mode === 'register' ? 'register' : 'login';
+    const mode = query.mode === AuthMode.Register ? AuthMode.Register : AuthMode.Login;
     return <OwnerAuthForm key={mode} mode={mode} />;
   }
 

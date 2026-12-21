@@ -1,5 +1,6 @@
 'use client';
 
+import { AuthMode } from '@/shared/auth/enums/auth-mode.enum';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -9,7 +10,7 @@ import { authenticateOwner } from './owner.actions';
 import type { OwnerAuthFormProps } from './types/owner-forms.types';
 
 export function OwnerAuthForm({ mode }: OwnerAuthFormProps) {
-  const registering = mode === 'register';
+  const registering = mode === AuthMode.Register;
   const [message, action, pending] = useActionState(authenticateOwner.bind(null, mode), null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -74,7 +75,7 @@ export function OwnerAuthForm({ mode }: OwnerAuthFormProps) {
           {registering ? 'Already have an account?' : 'New to Bookify?'}
           <Link
             className="font-semibold text-primary underline underline-offset-4"
-            href={registering ? '/business' : '/business?mode=register'}
+            href={registering ? '/business' : `/business?mode=${AuthMode.Register}`}
           >
             {registering ? 'Sign in' : 'Create an owner account'}
           </Link>
