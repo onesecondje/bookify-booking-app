@@ -475,6 +475,27 @@ remains reserved on conflict.
   with at most four concurrent attempts. Excess requests return 429 with
   `Retry-After`. Counters reset on restart.
 
+### Customer bookings
+
+Send the customer bearer token on both routes. Missing, invalid, expired or owner
+credentials return 401. Responses use `Cache-Control: no-store`. The session alone
+determines ownership across businesses. Guest and staff-created bookings stay private
+even when the phone matches.
+
+- `GET /api/customers/bookings` returns `{ asOf, bookings, nextCursor }`. The default
+  `bookingPeriod=upcoming` lists future starts, earliest first. Use
+  `bookingPeriod=history` for starts at or before `asOf`, newest first. Both
+  include cancelled bookings. Ties use booking ID in the same direction.
+  Pages contain up to 20 results. Pass `cursor=<nextCursor>` with the same period
+  until `nextCursor` is null. Unknown or unowned cursors return an empty page.
+  Invalid periods and malformed cursors return 400.
+- Each summary contains `id`, UTC `startsAt` and `endsAt`, nullable `approvedAt`
+  and `cancelledAt`, plus `business`, `service` and `specialist` with IDs and names.
+  Business also includes `timeZone` and nullable `publicPhone`.
+- `GET /api/customers/bookings/:bookingId` returns `{ asOf, booking }` with the
+  summary, `createdAt`, and the visit's stored `customerName` and `customerPhone`.
+  Malformed IDs return 400. Missing and unowned bookings both return 404.
+
 ### Owner accounts and sessions
 
 - `POST /api/owners/register` and `POST /api/owners/login` take

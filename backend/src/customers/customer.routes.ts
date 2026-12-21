@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { createCustomerBookingsRouter } from '../bookings/customer-bookings.routes.js';
 import { createAuthLimiter } from '../auth/auth-limiter.js';
 import { parseCredentials } from '../auth/credentials.js';
 import { parseCustomerName, parseCustomerPhone } from '../bookings/booking-contact.js';
@@ -68,5 +69,6 @@ export function createCustomerRouter(database: PrismaClient): Router {
     await revokeCustomerSession(database, req.get('Authorization'));
     res.sendStatus(204);
   });
+  router.use('/bookings', createCustomerBookingsRouter(database));
   return router;
 }

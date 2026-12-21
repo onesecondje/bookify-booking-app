@@ -181,6 +181,122 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       assert.equal(await prisma.customerSession.count({ where: { customerId: account.id } }), 1);
     });
     await t.test(
+      'customer bookings are private and paged across businesses in both periods',
+      async () => {
+        const register = async (email) => {
+          const response = await globalThis.fetch(origin + '/api/customers/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email,
+              password: 'Local test password',
+              name: 'Profile',
+              phone: '+12025550129',
+            }),
+          });
+          assert.equal(response.status, 201);
+          const { token } = await response.json();
+          const { id } = await prisma.customerAccount.findUniqueOrThrow({ where: { email } });
+          return { token, id };
+        };
+        const a = await register('visits-a@example.test');
+        const b = await register('visits-b@example.test');
+        const get = (path, credential = a.token) =>
+          globalThis.fetch(origin + '/api/customers/bookings' + path, {
+            headers: credential ? { Authorization: 'Bearer ' + credential } : {},
+          });
+        const read = async (path) => {
+          const response = await get(path);
+          assert.equal(response.status, 200);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          return response.json();
+        };
+        for (const path of ['', '/' + randomUUID()]) {
+          assert.equal((await get(path, null)).status, 401);
+          assert.equal((await get(path, token)).status, 401);
+        }
+        for (const path of [
+          '/bad',
+          '?bookingPeriod=today',
+          '?cursor=bad',
+          '?bookingPeriod=history&bookingPeriod=upcoming',
+        ]) {
+          assert.equal((await get(path)).status, 400);
+        }
+        assert.deepEqual((await read('')).bookings, []);
+        const makeBooking = (year, hour, customerId, elsewhere = false) => ({
+          id: randomUUID(),
+          customerId,
+          customerName: 'Visit',
+          customerPhone: '+12025550129',
+          businessId: elsewhere ? other.id : business.id,
+          serviceId: elsewhere ? foreign.id : service.id,
+          specialistId: elsewhere ? foreignSpecialist.id : first.id,
+          startsAt: new Date(Date.UTC(year, 1, 1, hour)),
+          endsAt: new Date(Date.UTC(year, 1, 1, hour, 30)),
+        });
+        const visits = (year, step) => {
+          const rows = Array.from({ length: 20 }, (_, i) => makeBooking(year, step * i, a.id));
+          rows.push(makeBooking(year, step * 19, a.id, true));
+          return rows.sort((x, y) => step * (x.startsAt - y.startsAt || x.id.localeCompare(y.id)));
+        };
+        const future = visits(2099, 1);
+        const past = visits(2000, -1);
+        future[0].approvedAt = new Date();
+        future[1].cancelledAt = new Date();
+        const guest = makeBooking(2099, 22, null);
+        const privateVisit = makeBooking(2099, 23, b.id);
+        const fixtures = [...future, ...past, guest, privateVisit];
+        await prisma.booking.createMany({ data: fixtures });
+        try {
+          for (const [period, rows] of [
+            ['upcoming', future],
+            ['history', past],
+          ]) {
+            const query = '?bookingPeriod=' + period;
+            const page = await read(query);
+            assert.equal(page.bookings.length, 20);
+            assert.equal(page.nextCursor, rows[19].id);
+            const last = await read(query + '&cursor=' + page.nextCursor.toUpperCase());
+            assert.equal(last.nextCursor, null);
+            const all = [...page.bookings, ...last.bookings];
+            assert.deepEqual(
+              all.map((row) => row.id),
+              rows.map((row) => row.id),
+            );
+            assert.ok(all.every((row) => !('customerPhone' in row) && !('customerId' in row)));
+            const cross = all.find((row) => row.business.id === other.id);
+            assert.equal(cross.business.timeZone, other.timeZone);
+            assert.equal(cross.service.name, foreign.name);
+            assert.equal(cross.specialist.name, foreignSpecialist.name);
+          }
+          const { bookings } = await read('?customerId=' + b.id);
+          assert.equal(bookings[0].id, future[0].id);
+          assert.ok(bookings[0].approvedAt);
+          assert.ok(bookings[1].cancelledAt);
+          const { booking } = await read('/' + past[0].id);
+          assert.equal(booking.customerName, 'Visit');
+          assert.equal(booking.customerPhone, past[0].customerPhone);
+          assert.equal(booking.business.timeZone, business.timeZone);
+          assert.equal((await get('/' + future[0].id, b.token)).status, 404);
+          for (const id of [privateVisit.id, guest.id, randomUUID()]) {
+            const response = await get('/' + id);
+            assert.equal(response.status, 404);
+            assert.equal((await response.json()).error.code, 'BOOKING_NOT_FOUND');
+            assert.deepEqual((await read('?cursor=' + id)).bookings, []);
+          }
+          await prisma.customerSession.updateMany({
+            where: { customerId: a.id },
+            data: { expiresAt: new Date(0) },
+          });
+          assert.equal((await get('')).status, 401);
+          assert.equal((await get('/' + future[0].id)).status, 401);
+        } finally {
+          await prisma.booking.deleteMany({ where: { id: { in: fixtures.map((row) => row.id) } } });
+        }
+      },
+    );
+    await t.test(
       'owner sessions isolate business management and are revoked on sign-out',
       async () => {
         const ownerRequest = (path, method, body, sessionToken) =>
