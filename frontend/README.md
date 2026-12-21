@@ -217,6 +217,23 @@ time. Other failures display a message asking the user to refresh availability
 before trying again. Express validates the slot and PostgreSQL prevents a double
 booking during the write.
 
+## Customer sign-in
+
+Use **Sign up** (`/register`) or **Sign in** (`/login`) in the public header.
+The protected `/account` page displays the current customer's contact details.
+Open the name menu to sign out. Customer sessions are separate from owner sessions.
+
+Next.js Server Actions send credentials to Express and store the returned token
+in the HTTP-only `bookify_customer_session` cookie until the server-provided expiry.
+The cookie uses SameSite=Lax and requires HTTPS except in local development on
+localhost or 127.0.0.1. The server verifies the token with Express before showing
+account details. Signing out revokes the current session before clearing the cookie.
+
+Booking links retain the business, service, specialist, month, date and start time
+through sign-in and registration. The server restricts return destinations to
+the directory, a local booking page or the account page. Selecting a time does
+not reserve it. Requests still use the guest form and do not link to an account.
+
 ## Business dashboard
 
 Visit `/business`, select **Create an owner account**, and register with email

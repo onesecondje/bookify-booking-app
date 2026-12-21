@@ -9,6 +9,10 @@ A Booksy-style application for booking service appointments.
 - The home page lists every business, including demo businesses and businesses
   with no services yet. Each entry opens that business's booking page.
 
+- Customers can register, sign in, view their contact details at `/account`,
+  and sign out. Signing in from a booking page preserves the current selection.
+  Booking requests still use the guest form and remain separate from accounts.
+
 - Owners register with email and password, create a business, and manage it in
   their own dashboard. Each business gets a public booking link for guests.
 
