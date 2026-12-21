@@ -232,7 +232,10 @@ account details. Signing out revokes the current session before clearing the coo
 Booking links retain the business, service, specialist, month, date and start time
 through sign-in and registration. The server restricts return destinations to
 the directory, a local booking page or the account page. Selecting a time does
-not reserve it. Requests still use the guest form and do not link to an account.
+not reserve it. The contact step offers sign-in or guest checkout. Signed-in
+customers can edit prefilled contacts for this visit without changing their profile.
+The server checks that the account still matches the form before forwarding the
+customer token to Express. A session change requires reviewing the selection again.
 
 ## Business dashboard
 

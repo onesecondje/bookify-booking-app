@@ -1,3 +1,4 @@
+import { getCustomer } from '@/shared/auth/customer-session';
 import { Button } from '@astryxdesign/core/Button';
 import { AvailabilityLoadStatus } from '@/shared/booking/enums/availability-load-status.enum';
 import { getSpecialistAvailability } from '@/shared/booking/availability.api';
@@ -45,6 +46,7 @@ export async function AvailabilitySlots({
   const { timeZone, slots, unresolvedPeriodCount } = result.availability;
   const selectedIndex = slots.findIndex((slot) => slot.startsAt === startsAt);
   const selectedSlot = slots[selectedIndex];
+  const customer = selectedSlot ? await getCustomer().catch(() => undefined) : null;
   const labels = formatSlotTimes(slots, timeZone);
 
   return (
@@ -90,17 +92,23 @@ export async function AvailabilitySlots({
           >
             Clear time selection
           </Link>
-          <BookingConfirmation
-            selection={{
-              businessId,
-              serviceId,
-              specialistId,
-              date,
-              startsAt: selectedSlot.startsAt,
-            }}
-            timeLabel={labels[selectedIndex]}
-            timeZone={timeZone}
-          />
+          {customer === undefined ? (
+            <p role="alert">We couldn?t verify your account. Refresh the page to try again.</p>
+          ) : (
+            <BookingConfirmation
+              key={customer?.id ?? 'guest'}
+              customer={customer && { id: customer.id, name: customer.name, phone: customer.phone }}
+              selection={{
+                businessId,
+                serviceId,
+                specialistId,
+                date,
+                startsAt: selectedSlot.startsAt,
+              }}
+              timeLabel={labels[selectedIndex]}
+              timeZone={timeZone}
+            />
+          )}
         </>
       )}
       {unresolvedPeriodCount > 0 && <p>Some working hours could not be shown for this date.</p>}

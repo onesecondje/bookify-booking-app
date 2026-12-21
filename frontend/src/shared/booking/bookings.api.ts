@@ -1,4 +1,5 @@
 import 'server-only';
+import { getCustomer, getCustomerToken } from '@/shared/auth/customer-session';
 import { BookingConfirmationStatus } from './enums/booking-confirmation-status.enum';
 import { parseBookingContactError, parseBookingId } from './bookings.schema';
 import { businessApiRequest } from '@/shared/auth/business-api-request';
@@ -16,6 +17,7 @@ async function submitBooking(
   selection: BookingSelection,
   contact: BookingContact,
   managed: boolean,
+  expectedCustomerId: string | null = null,
 ): Promise<BookingConfirmationResult> {
   const { serviceId, specialistId, date, startsAt } = selection;
   if (
@@ -32,6 +34,11 @@ async function submitBooking(
       managed ? undefined : selection.businessId,
     );
     const business = managed ? await businessApiRequest('bookings') : undefined;
+    const customer = managed ? null : await getCustomer();
+    const token = customer ? await getCustomerToken() : undefined;
+    if ((customer?.id ?? null) !== expectedCustomerId || (customer && !token)) {
+      return { status: BookingConfirmationStatus.SessionChanged };
+    }
     const businessId = business?.businessId ?? catalogueBusinessId;
     const url =
       business?.url ??
@@ -42,12 +49,20 @@ async function submitBooking(
     const response = await fetch(url, {
       ...business?.options,
       method: 'POST',
-      headers: { ...business?.options.headers, 'Content-Type': 'application/json' },
+      redirect: 'error',
+      headers: {
+        ...business?.options.headers,
+        ...(token && { Authorization: 'Bearer ' + token }),
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(managed ? { ...selection, ...contact } : { date, startsAt, ...contact }),
       cache: 'no-store',
       signal: business?.options.signal ?? AbortSignal.timeout(5000),
     });
 
+    if (!managed && response.status === 401) {
+      return { status: BookingConfirmationStatus.SessionChanged };
+    }
     if (response.status === 409) {
       return { status: BookingConfirmationStatus.Conflict };
     }
@@ -78,8 +93,12 @@ async function submitBooking(
   }
 }
 
-export function createBooking(selection: BookingSelection, contact: BookingContact) {
-  return submitBooking(selection, contact, false);
+export function createBooking(
+  selection: BookingSelection,
+  contact: BookingContact,
+  expectedCustomerId: string | null,
+) {
+  return submitBooking(selection, contact, false, expectedCustomerId);
 }
 
 export function createManualBooking(selection: BookingSelection, contact: BookingContact) {

@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { returnPath } from '../_customer/return-path';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { BookingConfirmationStatus } from '@/shared/booking/enums/booking-confirmation-status.enum';
@@ -8,12 +11,24 @@ import { confirmBooking } from './booking.actions';
 import styles from './booking-page.module.css';
 import type { BookingConfirmationProps } from './types/booking-selection.types';
 
-export function BookingConfirmation({ selection, timeLabel, timeZone }: BookingConfirmationProps) {
-  const [state, action, pending] = useActionState(confirmBooking.bind(null, selection), {
-    status: BookingConfirmationStatus.Idle,
-  });
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
+export function BookingConfirmation({
+  customer,
+  selection,
+  timeLabel,
+  timeZone,
+}: BookingConfirmationProps) {
+  const path = usePathname();
+  const search = useSearchParams();
+  const returnTo = returnPath(path + '?' + search);
+  const loginUrl = '/login?' + new URLSearchParams({ returnTo });
+  const [state, action, pending] = useActionState(
+    confirmBooking.bind(null, selection, customer?.id ?? null),
+    {
+      status: BookingConfirmationStatus.Idle,
+    },
+  );
+  const [customerName, setCustomerName] = useState(customer?.name ?? '');
+  const [customerPhone, setCustomerPhone] = useState(customer?.phone ?? '');
   const required = { required: true };
   const invalidField =
     state.status === BookingConfirmationStatus.InvalidContact ? state.field : undefined;
@@ -33,8 +48,34 @@ export function BookingConfirmation({ selection, timeLabel, timeZone }: BookingC
     );
   }
 
+  if (state.status === BookingConfirmationStatus.SessionChanged) {
+    return (
+      <p role="alert">
+        Your session expired or changed. No request was sent.{' '}
+        <Link className={styles.clearTime} href={loginUrl}>
+          Sign in to review your booking
+        </Link>
+        {' or '}
+        <a className={styles.clearTime} href={returnTo}>
+          reload this selection
+        </a>
+        .
+      </p>
+    );
+  }
+
   return (
     <form action={action}>
+      {customer ? (
+        <p>Changes to these details apply only to this booking.</p>
+      ) : (
+        <p>
+          <Link className={styles.clearTime} href={loginUrl}>
+            Sign in
+          </Link>{' '}
+          to save this booking to your account, or continue as a guest.
+        </p>
+      )}
       <div className={styles.bookingContact}>
         <TextInput
           {...required}

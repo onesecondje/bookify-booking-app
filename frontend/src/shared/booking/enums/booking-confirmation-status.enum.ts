@@ -1,4 +1,5 @@
 export enum BookingConfirmationStatus {
+  SessionChanged = 'session-changed',
   Idle = 'idle',
   Submitted = 'submitted',
   Conflict = 'conflict',

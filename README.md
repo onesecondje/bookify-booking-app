@@ -11,7 +11,8 @@ A Booksy-style application for booking service appointments.
 
 - Customers can register, sign in, view their contact details at `/account`,
   and sign out. Signing in from a booking page preserves the current selection.
-  Booking requests still use the guest form and remain separate from accounts.
+  Signed-in requests link to the customer account. Customers can edit prefilled
+  contacts for each visit or book as guests while signed out.
 
 - Owners register with email and password, create a business, and manage it in
   their own dashboard. Each business gets a public booking link for guests.

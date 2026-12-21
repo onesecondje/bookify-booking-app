@@ -1,3 +1,4 @@
+import type { Customer } from '@/shared/auth/types/customer-session.types';
 import type { ServiceSummary } from '@/shared/catalogue/types/services.types';
 import type { BookingSelection } from '@/shared/booking/types/booking-confirmation.types';
 
@@ -59,6 +60,7 @@ export type AppointmentCalendarProps = Omit<AvailabilityMonthProps, 'availabilit
 };
 
 export type BookingConfirmationProps = {
+  customer: Pick<Customer, 'id' | 'name' | 'phone'> | null;
   selection: BookingSelection;
   timeLabel: string;
   timeZone: string;

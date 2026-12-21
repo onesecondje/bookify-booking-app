@@ -10,6 +10,7 @@ export type BookingSelection = {
 
 export type BookingConfirmationResult =
   | { status: BookingConfirmationStatus.Submitted; bookingId: string }
+  | { status: BookingConfirmationStatus.SessionChanged }
   | { status: BookingConfirmationStatus.Conflict }
   | { status: BookingConfirmationStatus.RateLimited; retryAfterSeconds: number | null }
   | { status: BookingConfirmationStatus.InvalidContact; field: keyof BookingContact }
