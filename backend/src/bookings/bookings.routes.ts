@@ -1,3 +1,4 @@
+import { findCustomerSession } from '../customers/customer-sessions.js';
 import { Router } from 'express';
 import { availabilityIdErrors } from '../availability/constants/availability.constants.js';
 import { ApiErrorCode } from '../enums/api-error-code.enum.js';
@@ -43,11 +44,28 @@ export function createBookingsRouter(database: PrismaClient, clock?: () => numbe
         return;
       }
 
+      const authorization = req.get('Authorization');
+      let customerId: string | null = null;
+      if (authorization !== undefined) {
+        const session = await findCustomerSession(database, authorization);
+        if (!session) {
+          res.status(401).json({
+            error: {
+              code: ApiErrorCode.Unauthorized,
+              message: 'A valid customer session is required.',
+            },
+          });
+          return;
+        }
+        customerId = session.customer.id;
+      }
+
       const result = await createBooking(database, {
         businessId,
         serviceId,
         specialistId,
         ...parsed.details,
+        customerId,
       });
       if (result.status === 201) {
         res.status(result.status).json({ booking: result.booking });

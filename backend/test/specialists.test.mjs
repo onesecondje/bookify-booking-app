@@ -1084,7 +1084,36 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       }
       assert.equal(await prisma.booking.count(), 0);
 
-      const created = await book({ ...body, endsAt: `${date}T08:01:00Z` });
+      const email = 'booking@example.test';
+      const registration = await globalThis.fetch(origin + '/api/customers/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          password: 'Local test password',
+          name: 'Profile',
+          phone: body.customerPhone,
+        }),
+      });
+      assert.equal(registration.status, 201);
+      const { token: customerToken } = await registration.json();
+      const account = await prisma.customerAccount.findUniqueOrThrow({ where: { email } });
+      const signedBook = (credential) =>
+        globalThis.fetch(
+          `${origin}/api/businesses/${business.id}/services/${service.id}/specialists/${first.id}/bookings`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + credential },
+            body: JSON.stringify({
+              ...body,
+              customerId: randomUUID(),
+              customerPhone: '+12025550129',
+              startsAt: date + 'T08:30:00Z',
+            }),
+          },
+        );
+      assert.equal((await signedBook(token)).status, 401);
+      const created = await book({ ...body, customerId: account.id, endsAt: `${date}T08:01:00Z` });
       assert.equal(created.status, 201);
       const { booking } = await created.json();
       assert.deepEqual(booking, {
@@ -1096,6 +1125,7 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
         endsAt: `${date}T08:30:00.000Z`,
       });
       const persisted = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
+      assert.equal(persisted.customerId, null);
       assert.equal(persisted.approvedAt, null);
       assert.equal(persisted.cancelledAt, null);
       assert.equal(persisted.customerName, 'Example Customer');
@@ -1107,9 +1137,19 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
         'BOOKING_CONFLICT',
         'The selected time overlaps an existing booking.',
       );
-      const adjacentResponse = await book({ ...body, startsAt: `${date}T08:30:00Z` });
+      const adjacentResponse = await signedBook(customerToken);
       assert.equal(adjacentResponse.status, 201);
       const { booking: adjacent } = await adjacentResponse.json();
+      const linked = await prisma.booking.findUniqueOrThrow({ where: { id: adjacent.id } });
+      assert.equal(linked.customerId, account.id);
+      assert.equal(linked.customerName, 'Example Customer');
+      assert.equal(linked.customerPhone, '+12025550129');
+      assert.equal(linked.approvedAt, null);
+      await prisma.customerSession.updateMany({
+        where: { customerId: account.id },
+        data: { expiresAt: new Date(0) },
+      });
+      assert.equal((await signedBook(customerToken)).status, 401);
       const isSlotAvailable = async () => {
         const response = await request(
           business.id,
@@ -1791,11 +1831,17 @@ test('Specialist selection, availability and booking HTTP contracts', async (t) 
       assert.equal((await manage({ ...payload, startsAt: `${date}T11:00:00Z` })).status, 409);
 
       const before = Date.now();
-      const manual = await manage({ ...payload, approvedAt: null, businessId: other.id });
+      const manual = await manage({
+        ...payload,
+        customerId: randomUUID(),
+        approvedAt: null,
+        businessId: other.id,
+      });
       assert.equal(manual.status, 201);
       const { booking } = await manual.json();
       const saved = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
       assert.equal(saved.businessId, business.id);
+      assert.equal(saved.customerId, null);
       assert.ok(saved.approvedAt?.getTime() >= before && saved.approvedAt.getTime() <= Date.now());
       assert.equal(saved.cancelledAt, null);
       assert.equal(saved.customerName, 'Sample Client');

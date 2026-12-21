@@ -42,6 +42,7 @@ export function createBusinessBookingsRouter(
         serviceId: serviceId.toLowerCase(),
         specialistId: specialistId.toLowerCase(),
         ...parsed.details,
+        customerId: null,
       },
       new Date(),
     );

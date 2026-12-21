@@ -404,6 +404,13 @@ assignment, schedule, service duration, business time zone, and current time,
 then takes both stored endpoints from the matching slot. Extra fields such as
 `endsAt` are ignored.
 
+Without an Authorization header the request creates a guest booking. With
+`Authorization: Bearer <customer token>`, Express links the request to the
+verified customer. Invalid, expired and owner credentials return 401.
+The submitted name and phone are stored for the visit. Neither a matching
+phone nor a submitted `customerId` establishes ownership. Staff-created
+bookings and previous guest requests remain unlinked.
+
 - `201` returns `{ booking: { id, businessId, serviceId, specialistId, startsAt, endsAt } }`
   with UTC timestamps. The booking is pending staff approval and reserves the slot.
 - `400` covers invalid IDs, body, date, or timestamp. Missing or invalid contact

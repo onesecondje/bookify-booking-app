@@ -6,8 +6,7 @@ import { BusinessBookingAction } from './enums/business-booking-action.enum.js';
 import { BookingPeriod } from './enums/booking-period.enum.js';
 import { BusinessBookingFilter } from './enums/business-booking-filter.enum.js';
 import type {
-  BookingContact,
-  BookingSelection,
+  BookingRequest,
   BusinessBookingQuery,
   CreatedBooking,
 } from './types/booking.types.js';
@@ -139,13 +138,7 @@ export async function findBusinessBookings(
 
 export async function insertBooking(
   database: PrismaClient,
-  {
-    businessId,
-    serviceId,
-    specialistId,
-    customerName,
-    customerPhone,
-  }: BookingSelection & BookingContact,
+  { businessId, serviceId, specialistId, customerName, customerPhone, customerId }: BookingRequest,
   { startsAt, endsAt }: ScheduleSlot,
   approvedAt: Date | null,
 ): Promise<CreatedBooking | undefined> {
@@ -159,6 +152,7 @@ export async function insertBooking(
         endsAt: new Date(endsAt),
         customerName,
         customerPhone,
+        customerId,
         approvedAt,
       },
       select: {

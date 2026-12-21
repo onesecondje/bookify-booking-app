@@ -7,6 +7,7 @@ export type BookingSelection = Pick<Booking, 'businessId' | 'serviceId' | 'speci
 export type BookingContact = { customerName: string; customerPhone: string };
 export type BookingRequest = BookingSelection &
   BookingContact & {
+    customerId: string | null;
     date: NonNullable<ReturnType<typeof parseLocalDate>>;
     startsAt: string;
   };
